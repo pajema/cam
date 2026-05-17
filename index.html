@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
@@ -6,7 +6,7 @@
   <title>장비 반출 의뢰서</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
   <style>
     :root {
       --cp: #2563eb; --cpd: #1d4ed8; --cpl: #eff6ff; --cpr: rgba(37,99,235,.14);
@@ -37,6 +37,7 @@
       from { opacity: 0; transform: translateY(8px); }
       to   { opacity: 1; transform: translateY(0); }
     }
+    @keyframes spin { to { transform: rotate(360deg); } }
     /* Form inputs */
     .f-input {
       width: 100%; border: 2px solid var(--cbr); border-radius: 12px;
@@ -597,7 +598,12 @@ function validateStep(n) {
 function bindStep1() {
   ['requester','program','firstAD','locationCustom'].forEach(k => {
     const el = document.getElementById('f-' + k);
-    el.addEventListener('input', () => { state.basic[k] = el.value; saveState(); maybeFetchWeather(); });
+    el.addEventListener('input', () => {
+      state.basic[k] = el.value;
+      saveState();
+      if (k === 'locationCustom') maybeFetchWeatherDebounced();
+      else maybeFetchWeather();
+    });
   });
 
   // 시작일: 변경 시 종료일 min 동기화
@@ -1063,15 +1069,15 @@ function renderStep4() {
 /* ---------------- 5단계: 삼각대 ---------------- */
 function totalLoadForCamera(camId) {
   const cam = EQUIP.cameras.find(c => c.id === camId);
-  if (!cam) return 0;
-  let w = cam.weight;
-  // Lenses are now stored by mount, not by cam id
-  (state.lenses[cam.mount] || []).forEach(lid => {
+  if (!cam) return { total: 0, camW: 0, lensW: 0 };
+  const camW = Math.round(cam.weight * 1.5);
+  const lensWeights = (state.lenses[cam.mount] || []).map(lid => {
     const l = EQUIP.lenses.find(x => x.id === lid);
-    if (l) w += l.weight;
+    return l ? l.weight : 0;
   });
-  w += 500;
-  return w;
+  const lensW = lensWeights.length > 0 ? Math.max(...lensWeights) : 0;
+  const total = camW + lensW + 500;
+  return { total, camW, lensW };
 }
 function fmtKg(g) {
   const v = g / 1000;
@@ -1087,18 +1093,20 @@ function renderStep5() {
     seenIds.add(c.id);
     const cam = EQUIP.cameras.find(x => x.id === c.id);
     if (!cam) return;
-    const load = totalLoadForCamera(c.id);
+    const { total: load, camW, lensW } = totalLoadForCamera(c.id);
     const sorted = [...EQUIP.tripods].sort((a,b) => a.max_payload - b.max_payload);
-    // 1.5× safety margin: recommend a tripod rated for at least 1.5× the actual load
-    // (professional best practice: use head at ~65% of rated capacity for smooth pan/tilt)
     const recommended = sorted.find(t => t.max_payload >= load * 1.5) || sorted[sorted.length - 1];
     if (!state.tripods[c.id]) state.tripods[c.id] = recommended.id;
+
+    const lensNote = lensW > 0 ? ` + 렌즈 ${fmtKg(lensW)}` : '';
+    const breakdown = `카메라 ${fmtKg(camW)} (×1.5)${lensNote} + 악세서리 0.5kg`;
 
     const sec = document.createElement('div');
     sec.style.marginBottom = '20px';
     sec.innerHTML = `
       <div class="sec-lbl">🎯 ${cam.brand} ${cam.model}</div>
-      <p style="font-size:12px;color:#94a3b8;margin-bottom:10px;">예상 합산 무게 ≈ ${fmtKg(load)}</p>
+      <p style="font-size:12px;color:#94a3b8;margin-bottom:2px;">예상 합산 무게 ≈ ${fmtKg(load)}</p>
+      <p style="font-size:11px;color:#cbd5e1;margin-bottom:10px;">${breakdown}</p>
       <div data-cam="${c.id}" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"></div>
     `;
     list.appendChild(sec);
@@ -1106,7 +1114,7 @@ function renderStep5() {
     EQUIP.tripods.forEach(t => {
       const isSel = state.tripods[c.id] === t.id;
       const isRec = recommended.id === t.id;
-      const tooLight = t.max_payload < load;
+      const tooLight = t.max_payload < load * 1.5;
       const minStr = t.min_payload ? fmtKg(t.min_payload) : '?';
       const maxStr = fmtKg(t.max_payload);
       const item = document.createElement('div');
@@ -1523,8 +1531,8 @@ function renderCamSettings() {
   }
   state.cams.forEach(c => {
     const cam = EQUIP.cameras.find(x => x.id === c.id); if (!cam) return;
-    const logOpts   = SETTINGS_OPTIONS.log[cam.brand]   || SETTINGS_OPTIONS.log['기타'];
-    const codecOpts = SETTINGS_OPTIONS.codec[cam.brand] || SETTINGS_OPTIONS.codec['기타'];
+    const logOpts   = (cam.log_options && cam.log_options.length)   ? cam.log_options   : (SETTINGS_OPTIONS.log[cam.brand]   || SETTINGS_OPTIONS.log['기타']);
+    const codecOpts = (cam.codec_options && cam.codec_options.length) ? cam.codec_options : (SETTINGS_OPTIONS.codec[cam.brand] || SETTINGS_OPTIONS.codec['기타']);
 
     // 미설정 항목에만 기본값 적용
     if (!state.camSettings[c.id]) state.camSettings[c.id] = {};
@@ -1881,58 +1889,254 @@ async function saveAndShare() {
   }
 }
 
+/* ─────────────────────── 엑셀 스타일 빌더 ─────────────────────── */
+/**
+ * 설명행(제목·컬럼명·규칙·주의사항) + 색상이 적용된 워크시트를 생성합니다.
+ * sheetToJsonSkipGuide()는 'id' 행을 헤더로 자동 탐지하므로 업로드 호환됩니다.
+ * @param {string} title  시트 제목 (전체 병합)
+ * @param {Array}  cols   [{ key, name, desc, width }]
+ * @param {string|null} note  주의사항 행 (★ 색상, 전체 병합). null이면 생략.
+ * @param {Array}  data   실제 데이터 행 배열
+ */
+function buildStyledSheet(title, cols, note, data) {
+  const nc = cols.length;
+  const blank = Array(nc).fill('');
+
+  const rows = [
+    [title, ...blank.slice(1)],
+    cols.map(c => c.name),
+    cols.map(c => c.desc || ''),
+  ];
+  let noteIdx = -1;
+  if (note) { noteIdx = rows.length; rows.push([note, ...blank.slice(1)]); }
+  rows.push(blank.slice());
+  const hdrIdx = rows.length;
+  rows.push(cols.map(c => c.key));
+  data.forEach(r => rows.push(r));
+
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+
+  const P = {
+    titleBg:'1e3a8a', titleFg:'ffffff',
+    nameBg: '1d4ed8', nameFg:'ffffff',
+    descBg: 'dbeafe', descFg:'1e3a8a',
+    noteBg: 'fef3c7', noteFg:'92400e',
+    blankBg:'f1f5f9',
+    headBg: '0f172a', headFg:'ffffff',
+    evenBg: 'ffffff', oddBg: 'f8fafc',
+    fg:     '111827', bdr:   'e2e8f0',
+  };
+  const bdr = rgb => ({ style:'thin', color:{ rgb } });
+  const bd  = { right:bdr(P.bdr), bottom:bdr(P.bdr) };
+
+  function rowStyle(r) {
+    if (r === 0)                        return { fill:{patternType:'solid',fgColor:{rgb:P.titleBg}}, font:{bold:true,sz:13,color:{rgb:P.titleFg}}, alignment:{vertical:'center'}, border:bd };
+    if (r === 1)                        return { fill:{patternType:'solid',fgColor:{rgb:P.nameBg}},  font:{bold:true,sz:10,color:{rgb:P.nameFg}},  alignment:{horizontal:'center',vertical:'center',wrapText:true}, border:bd };
+    if (r === 2)                        return { fill:{patternType:'solid',fgColor:{rgb:P.descBg}},  font:{sz:9,color:{rgb:P.descFg}},              alignment:{wrapText:true,vertical:'center'}, border:bd };
+    if (noteIdx >= 0 && r === noteIdx)  return { fill:{patternType:'solid',fgColor:{rgb:P.noteBg}},  font:{italic:true,sz:9,color:{rgb:P.noteFg}},  alignment:{wrapText:true,vertical:'center'}, border:bd };
+    if (r === hdrIdx - 1)               return { fill:{patternType:'solid',fgColor:{rgb:P.blankBg}} };
+    if (r === hdrIdx)                   return { fill:{patternType:'solid',fgColor:{rgb:P.headBg}},  font:{bold:true,sz:10,color:{rgb:P.headFg}},   alignment:{horizontal:'center',vertical:'center'}, border:bd };
+    const odd = (r - hdrIdx) % 2 === 0;
+    return { fill:{patternType:'solid',fgColor:{rgb:odd?P.oddBg:P.evenBg}}, font:{sz:10,color:{rgb:P.fg}}, alignment:{vertical:'center'}, border:bd };
+  }
+
+  const range = XLSX.utils.decode_range(ws['!ref']);
+  for (let r = 0; r <= range.e.r; r++) {
+    const s = rowStyle(r);
+    for (let c = 0; c <= range.e.c; c++) {
+      const addr = XLSX.utils.encode_cell({ r, c });
+      if (!ws[addr]) ws[addr] = { v:'', t:'s' };
+      ws[addr].s = s;
+    }
+  }
+
+  ws['!merges'] = [{ s:{r:0,c:0}, e:{r:0,c:nc-1} }];
+  if (noteIdx >= 0) ws['!merges'].push({ s:{r:noteIdx,c:0}, e:{r:noteIdx,c:nc-1} });
+  ws['!cols'] = cols.map(c => ({ wpx: c.width || 100 }));
+  ws['!rows'] = rows.map((_, r) => {
+    if (r === 0)                         return { hpt:34 };
+    if (r === 1)                         return { hpt:30 };
+    if (r === 2)                         return { hpt:52 };
+    if (noteIdx >= 0 && r === noteIdx)   return { hpt:44 };
+    if (r === hdrIdx - 1)                return { hpt:8  };
+    if (r === hdrIdx)                    return { hpt:26 };
+    return { hpt:20 };
+  });
+  return ws;
+}
+
 /* ---------------- 엑셀 다운로드/업로드 ---------------- */
 function excelDownload() {
   const wb = XLSX.utils.book_new();
 
-  const guide = [
-    ['장비 반출 의뢰서 — 장비 데이터 편집 안내'],
-    [],
-    ['이 파일은 앱이 사용하는 장비 데이터입니다. 시트별 의미는 다음과 같습니다:'],
-    ['  • cameras    — 카메라 (id, brand, model, grade, max_resolution, max_fps, max_codec, weight(g), mount, codec_family, battery, battery_qty, memory, memory_qty)'],
-    ['  • lenses     — 렌즈 (id, brand, model, focal_length, aperture, mount, weight)'],
-    ['  • tripods    — 삼각대 (id, model, min_payload(g), max_payload(g), weight)'],
-    ['  • audio      — 음향 (id, name)'],
-    ['  • lighting   — 조명 (id, name)'],
-    ['  • drone      — 드론 (id, name)'],
-    ['  • grip       — 그립 (id, name)'],
-    ['  • special_lenses — 특수렌즈 (id, name)'],
-    [],
-    ['주의사항:'],
-    ['  1) id는 영문/숫자로 고유하게 작성하세요. 중복 시 마지막 행이 적용됩니다.'],
-    ['  2) battery·memory 셀은 ; (세미콜론) 으로 여러 값을 구분합니다. 예) "BP-A30;BP-A60"'],
-    ['  3) mount 값이 일치해야 4단계에서 호환 렌즈가 매칭됩니다.'],
-    ['  4) codec_family 값이 일치해야 2캠 추천 뱃지가 붙습니다.'],
-    ['  5) 첫 행(헤더)은 절대 변경하지 마세요.'],
-    ['  6) 렌즈 filter 컬럼: 필터 나사산 직경(mm) 숫자만 입력. 없으면 빈 칸.'],
-  ];
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(guide), '설명서');
+  // ── 설명서 (시트 구성 한눈에 보기) ──────────────────────────────────────
+  XLSX.utils.book_append_sheet(wb, buildStyledSheet(
+    '장비 반출 의뢰서 — 장비 목록 파일 안내  |  각 시트 상단에 컬럼별 상세 설명이 있습니다.',
+    [
+      { key:'시트',     name:'시트 이름',     desc:'',  width:130 },
+      { key:'역할',     name:'역할',          desc:'',  width:230 },
+      { key:'연동규칙', name:'핵심 연동 규칙',desc:'',  width:400 },
+    ],
+    null,
+    [
+      ['cameras',       '카메라 목록 + 8단계 설정값 옵션',  'mount(렌즈매칭) · codec_family(2캠추천) · log/codec_options(설정드롭다운) 컬럼이 앱에 직접 연동됨'],
+      ['lenses',        '렌즈 목록',                       'mount가 cameras 시트와 대소문자까지 정확히 일치해야 4단계 렌즈 목록에 표시됨'],
+      ['tripods',       '삼각대 목록',                     'max_payload 기준 자동추천. 실부하=(카메라×1.5)+렌즈+500g → max_payload≥실부하×1.5'],
+      ['audio',         '음향 장비 선택 목록',             '6단계 음향 장비 목록에 표시됨'],
+      ['lighting',      '조명 장비 선택 목록',             '6단계 조명 장비 목록에 표시됨'],
+      ['drone',         '드론 장비 + 스펙',               '6단계 드론 장비 목록에 표시됨'],
+      ['grip',          '그립 장비 선택 목록',             '6단계 그립 장비 목록에 표시됨'],
+      ['switcher',      '스위처/비디오믹서',               '멀티캠(3캠 이상) 모드 선택 시 6단계에 스위처 카테고리 자동 추가'],
+      ['special_lenses','특수렌즈 목록',                   '카메라 마운트 필터 없이 4단계 하단 별도 섹션에 항상 표시. mount는 참고용.'],
+    ]
+  ), '설명서');
 
-  const camRows = [['id','brand','model','grade','max_resolution','max_fps','fps_4k','max_codec','weight','mount','codec_family','battery','battery_qty','memory','memory_qty']];
-  EQUIP.cameras.forEach(c => camRows.push([
-    c.id, c.brand, c.model, c.grade, c.max_resolution, c.max_fps, c.fps_4k ?? '',
-    c.max_codec, c.weight, c.mount, c.codec_family,
-    (c.battery||[]).join(';'), c.battery_qty, (c.memory||[]).join(';'), c.memory_qty
-  ]));
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(camRows), 'cameras');
+  // ── cameras ──────────────────────────────────────────────────────────────
+  XLSX.utils.book_append_sheet(wb, buildStyledSheet(
+    '📷 cameras — 카메라 목록',
+    [
+      { key:'id',            name:'식별자',       desc:'중복불가\n영문·숫자·_',             width:120 },
+      { key:'brand',         name:'브랜드',       desc:'Sony / Canon\nRED / 기타',          width:80  },
+      { key:'model',         name:'모델명',       desc:'자유입력',                           width:140 },
+      { key:'grade',         name:'등급',         desc:'1=최상위\n2=고급\n3=중급\n4=보급',   width:65  },
+      { key:'max_resolution',name:'최대해상도',   desc:'예: 4K\n6K / 8K / 12K',             width:85  },
+      { key:'max_fps',       name:'전체 최대fps', desc:'',                                   width:72  },
+      { key:'fps_4k',        name:'4K 최대fps',   desc:'',                                   width:72  },
+      { key:'max_codec',     name:'최고 코덱',    desc:'표시용',                             width:130 },
+      { key:'weight',        name:'본체 무게(g)', desc:'삼각대 계산에\n×1.5 보정 적용',      width:90  },
+      { key:'mount',         name:'★ 마운트',     desc:'E / RF / EF / MFT\n대소문자 정확히\n렌즈 매칭 핵심!', width:95 },
+      { key:'codec_family',  name:'★ 코덱계열',   desc:'2캠 모드에서\n같은 값이면\n추천배지 표시',          width:110 },
+      { key:'battery',       name:'배터리 모델',  desc:'; 로 구분\n복수 입력 가능',           width:130 },
+      { key:'battery_qty',   name:'배터리 수',    desc:'개',                                 width:62  },
+      { key:'memory',        name:'메모리 종류',  desc:'; 로 구분\n복수 입력 가능',           width:130 },
+      { key:'memory_qty',    name:'메모리 수',    desc:'개',                                 width:62  },
+      { key:'log_options',   name:'★ 로그 옵션',  desc:'8단계 드롭다운\n; 로 구분\n비우면 brand\n기반 기본값', width:165 },
+      { key:'codec_options', name:'★ 코덱 옵션',  desc:'8단계 드롭다운\n; 로 구분\n비우면 brand\n기반 기본값', width:165 },
+    ],
+    '★ mount: 렌즈 시트 mount와 대소문자까지 정확히 일치해야 4단계에서 해당 렌즈가 표시됩니다  |  ★ codec_family: 2캠 모드에서 메인카메라와 같은 값이면 "추천" 배지 표시  |  ★ log/codec_options: 8단계 설정값 드롭다운, 비워두면 brand 기반 기본값',
+    EQUIP.cameras.map(c => [
+      c.id, c.brand, c.model, c.grade, c.max_resolution, c.max_fps, c.fps_4k??'',
+      c.max_codec, c.weight, c.mount, c.codec_family,
+      (c.battery||[]).join(';'), c.battery_qty, (c.memory||[]).join(';'), c.memory_qty,
+      (c.log_options||[]).join(';'), (c.codec_options||[]).join(';')
+    ])
+  ), 'cameras');
 
-  const lensRows = [['id','brand','model','focal_length','aperture','filter','mount','weight']];
-  EQUIP.lenses.forEach(l => lensRows.push([l.id,l.brand,l.model,l.focal_length,l.aperture,l.filter??'',l.mount,l.weight]));
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(lensRows), 'lenses');
+  // ── lenses ───────────────────────────────────────────────────────────────
+  XLSX.utils.book_append_sheet(wb, buildStyledSheet(
+    '🔭 lenses — 렌즈 목록',
+    [
+      { key:'id',          name:'식별자',      desc:'중복불가\n영문·숫자·_',    width:130 },
+      { key:'brand',       name:'브랜드',      desc:'자유입력',                 width:80  },
+      { key:'model',       name:'모델명',      desc:'자유입력',                 width:190 },
+      { key:'focal_length',name:'초점거리',    desc:'예: 24-70mm\n85mm',       width:90  },
+      { key:'aperture',    name:'조리개',      desc:'예: F2.8\nF1.4',          width:70  },
+      { key:'filter',      name:'필터직경(mm)',desc:'없으면 빈칸',               width:80  },
+      { key:'mount',       name:'★ 마운트',    desc:'E / RF / EF / MFT\n대소문자 정확히\n카메라와 일치 필수!', width:110 },
+      { key:'weight',      name:'무게(g)',     desc:'삼각대 계산에서\n가장 무거운 렌즈\n1개만 사용됨',        width:90  },
+    ],
+    '★ mount: 카메라 시트의 mount 값과 대소문자까지 정확히 일치해야 4단계 렌즈 선정 목록에 표시됩니다. 비워두면 어떤 카메라와도 매칭되지 않습니다.',
+    EQUIP.lenses.map(l => [l.id,l.brand,l.model,l.focal_length,l.aperture,l.filter??'',l.mount,l.weight])
+  ), 'lenses');
 
-  const trpRows = [['id','model','min_payload','max_payload','weight']];
-  EQUIP.tripods.forEach(t => trpRows.push([t.id,t.model,t.min_payload||0,t.max_payload,t.weight]));
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(trpRows), 'tripods');
+  // ── tripods ──────────────────────────────────────────────────────────────
+  XLSX.utils.book_append_sheet(wb, buildStyledSheet(
+    '🎯 tripods — 삼각대 목록',
+    [
+      { key:'id',          name:'식별자',           desc:'중복불가\n영문·숫자·_',       width:130 },
+      { key:'model',       name:'모델명',           desc:'자유입력',                     width:190 },
+      { key:'min_payload', name:'최소 권장 하중(g)',desc:'너무 가벼운 장비\n경고 기준', width:110 },
+      { key:'max_payload', name:'★ 최대 허용 하중(g)',desc:'5단계 자동 추천\n핵심 기준값\n실부하×1.5 이상이어야\n선택됨',width:130},
+      { key:'weight',      name:'총 무게(g)',       desc:'헤드+레그+슈 합산',            width:90  },
+    ],
+    '★ 자동추천 계산: 실부하 = (카메라 본체무게 × 1.5) + 가장 무거운 렌즈 무게 + 500g  →  max_payload ≥ 실부하 × 1.5 를 만족하는 삼각대 중 가장 가벼운 것이 5단계에서 자동 선택됩니다.',
+    EQUIP.tripods.map(t => [t.id,t.model,t.min_payload||0,t.max_payload,t.weight])
+  ), 'tripods');
 
-  ['audio','lighting','drone','grip'].forEach(cat => {
-    const rows = [['id','name']];
-    EQUIP[cat].forEach(it => rows.push([it.id, it.name]));
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), cat);
-  });
+  // ── audio ─────────────────────────────────────────────────────────────────
+  XLSX.utils.book_append_sheet(wb, buildStyledSheet(
+    '🎤 audio — 음향 장비 목록',
+    [
+      { key:'id',   name:'식별자',    desc:'중복불가\n영문·숫자·_',              width:160 },
+      { key:'name', name:'표시 이름', desc:'6단계 음향 장비 선택 목록에 표시됨\n자유입력', width:340 },
+    ],
+    null,
+    EQUIP.audio.map(it => [it.id, it.name])
+  ), 'audio');
 
-  const spRows = [['id','name']];
-  (EQUIP.special_lenses || []).forEach(l => spRows.push([l.id, l.name]));
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(spRows), 'special_lenses');
+  // ── lighting ──────────────────────────────────────────────────────────────
+  XLSX.utils.book_append_sheet(wb, buildStyledSheet(
+    '💡 lighting — 조명 장비 목록',
+    [
+      { key:'id',   name:'식별자',    desc:'중복불가\n영문·숫자·_',              width:160 },
+      { key:'name', name:'표시 이름', desc:'6단계 조명 장비 선택 목록에 표시됨\n자유입력', width:340 },
+    ],
+    null,
+    EQUIP.lighting.map(it => [it.id, it.name])
+  ), 'lighting');
+
+  // ── drone ─────────────────────────────────────────────────────────────────
+  XLSX.utils.book_append_sheet(wb, buildStyledSheet(
+    '🚁 drone — 드론 장비 목록',
+    [
+      { key:'id',            name:'식별자',       desc:'중복불가\n영문·숫자·_',  width:120 },
+      { key:'name',          name:'표시 이름',    desc:'자유입력',               width:160 },
+      { key:'max_resolution',name:'최대해상도',   desc:'예: 5.1K\n8K',           width:85  },
+      { key:'fps_4k',        name:'4K 최대fps',   desc:'',                       width:70  },
+      { key:'max_codec',     name:'최고 코덱',    desc:'표시용',                 width:120 },
+      { key:'weight',        name:'기체 무게(g)', desc:'이착륙 무게 기준',        width:90  },
+      { key:'battery',       name:'배터리 모델',  desc:'; 로 구분\n복수 가능',    width:140 },
+      { key:'battery_qty',   name:'배터리 수',    desc:'개',                     width:62  },
+      { key:'memory',        name:'메모리 종류',  desc:'; 로 구분\n복수 가능',    width:140 },
+      { key:'memory_qty',    name:'메모리 수',    desc:'개',                     width:62  },
+    ],
+    null,
+    EQUIP.drone.map(d => [
+      d.id, d.name, d.max_resolution??'', d.fps_4k??'', d.max_codec??'',
+      d.weight??'', (d.battery||[]).join(';'), d.battery_qty??1,
+      (d.memory||[]).join(';'), d.memory_qty??1
+    ])
+  ), 'drone');
+
+  // ── grip ──────────────────────────────────────────────────────────────────
+  XLSX.utils.book_append_sheet(wb, buildStyledSheet(
+    '🎬 grip — 그립 장비 목록',
+    [
+      { key:'id',   name:'식별자',    desc:'중복불가\n영문·숫자·_',              width:160 },
+      { key:'name', name:'표시 이름', desc:'6단계 그립 장비 선택 목록에 표시됨\n자유입력', width:340 },
+    ],
+    null,
+    EQUIP.grip.map(it => [it.id, it.name])
+  ), 'grip');
+
+  // ── switcher ──────────────────────────────────────────────────────────────
+  XLSX.utils.book_append_sheet(wb, buildStyledSheet(
+    '🎛️ switcher — 스위처/비디오믹서 목록',
+    [
+      { key:'id',   name:'식별자',    desc:'중복불가\n영문·숫자·_',                         width:160 },
+      { key:'name', name:'표시 이름', desc:'멀티캠(3캠 이상) 모드 시 6단계에 자동 추가됨\n자유입력', width:340 },
+    ],
+    null,
+    (EQUIP.switcher||[]).map(it => [it.id, it.name])
+  ), 'switcher');
+
+  // ── special_lenses ────────────────────────────────────────────────────────
+  XLSX.utils.book_append_sheet(wb, buildStyledSheet(
+    '🔮 special_lenses — 특수렌즈 목록',
+    [
+      { key:'id',          name:'식별자',    desc:'중복불가\n영문·숫자·_',          width:130 },
+      { key:'name',        name:'표시 이름', desc:'4단계 하단\n별도 섹션에 표시됨', width:200 },
+      { key:'focal_length',name:'초점거리',  desc:'참고용 표시',                     width:90  },
+      { key:'aperture',    name:'조리개',    desc:'참고용 표시',                     width:70  },
+      { key:'mount',       name:'마운트',    desc:'참고용\n(필터링 없음)',           width:80  },
+      { key:'weight',      name:'무게(g)',   desc:'삼각대 계산에\n포함됨',          width:80  },
+      { key:'filter',      name:'필터(mm)',  desc:'없으면 빈칸',                     width:70  },
+    ],
+    '※ 특수렌즈는 카메라 마운트와 무관하게 4단계 하단 별도 섹션에 항상 표시됩니다. mount 컬럼은 참고용입니다.',
+    (EQUIP.special_lenses||[]).map(l => [
+      l.id, l.name, l.focal_length??'', l.aperture??'', l.mount??'', l.weight??'', l.filter??''
+    ])
+  ), 'special_lenses');
 
   XLSX.writeFile(wb, 'equipment.xlsx');
 }
@@ -1942,15 +2146,31 @@ function dedupeById(arr) {
   return arr.filter(x => { if (seen.has(x.id)) return false; seen.add(x.id); return true; });
 }
 
+// 시트 최상단에 설명행이 있어도 'id' 행을 헤더로 자동 인식하여 파싱
+function sheetToJsonSkipGuide(sheet) {
+  if (!sheet) return [];
+  const raw = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+  const hi = raw.findIndex(row => String(row[0] ?? '').trim() === 'id');
+  if (hi < 0) return XLSX.utils.sheet_to_json(sheet); // 설명행 없는 구형 파일 호환
+  const hdrs = raw[hi].map(h => String(h).trim());
+  return raw.slice(hi + 1)
+    .filter(row => String(row[0] ?? '').trim() !== '')
+    .map(row => {
+      const obj = {};
+      hdrs.forEach((h, i) => { if (h) obj[h] = row[i] ?? ''; });
+      return obj;
+    });
+}
+
 function excelUpload(file) {
   const reader = new FileReader();
   reader.onload = (e) => {
     try {
       const data = new Uint8Array(e.target.result);
       const wb = XLSX.read(data, { type: 'array' });
-      const out = { cameras:[], lenses:[], tripods:[], audio:[], lighting:[], drone:[], grip:[], special_lenses:[] };
+      const out = { cameras:[], lenses:[], tripods:[], audio:[], lighting:[], drone:[], grip:[], switcher:[], special_lenses:[] };
       const camSheet = wb.Sheets['cameras']; if (camSheet) {
-        XLSX.utils.sheet_to_json(camSheet).forEach(r => out.cameras.push({
+        sheetToJsonSkipGuide(camSheet).forEach(r => out.cameras.push({
           id: r.id, brand: r.brand, model: r.model, grade: +r.grade,
           max_resolution: r.max_resolution, max_fps: +r.max_fps,
           fps_4k: r.fps_4k != null ? +r.fps_4k : undefined,
@@ -1959,34 +2179,56 @@ function excelUpload(file) {
           battery: String(r.battery||'').split(';').filter(Boolean),
           battery_qty: +r.battery_qty || 1,
           memory: String(r.memory||'').split(';').filter(Boolean),
-          memory_qty: +r.memory_qty || 1
+          memory_qty: +r.memory_qty || 1,
+          log_options:   String(r.log_options||'').split(';').filter(Boolean),
+          codec_options: String(r.codec_options||'').split(';').filter(Boolean)
         }));
       }
       const lensSheet = wb.Sheets['lenses']; if (lensSheet) {
-        XLSX.utils.sheet_to_json(lensSheet).forEach(r => out.lenses.push({
+        sheetToJsonSkipGuide(lensSheet).forEach(r => out.lenses.push({
           id: r.id, brand: r.brand, model: r.model, focal_length: r.focal_length,
           aperture: r.aperture, filter: r.filter ? +r.filter : undefined,
           mount: r.mount, weight: +r.weight
         }));
       }
       const trpSheet = wb.Sheets['tripods']; if (trpSheet) {
-        XLSX.utils.sheet_to_json(trpSheet).forEach(r => out.tripods.push({
+        sheetToJsonSkipGuide(trpSheet).forEach(r => out.tripods.push({
           id: r.id, model: r.model, min_payload: +(r.min_payload||0), max_payload: +r.max_payload, weight: +r.weight
         }));
       }
-      ['audio','lighting','drone','grip'].forEach(cat => {
+      ['audio','lighting','grip','switcher'].forEach(cat => {
         const sh = wb.Sheets[cat]; if (!sh) return;
-        XLSX.utils.sheet_to_json(sh).forEach(r => out[cat].push({ id: r.id, name: r.name }));
+        sheetToJsonSkipGuide(sh).forEach(r => out[cat].push({ id: r.id, name: r.name }));
       });
+      const droneSheet = wb.Sheets['drone']; if (droneSheet) {
+        sheetToJsonSkipGuide(droneSheet).forEach(r => out.drone.push({
+          id: r.id, name: r.name,
+          max_resolution: r.max_resolution || '',
+          fps_4k: r.fps_4k != null ? +r.fps_4k : undefined,
+          max_codec: r.max_codec || '',
+          weight: r.weight != null ? +r.weight : undefined,
+          battery: String(r.battery||'').split(';').filter(Boolean),
+          battery_qty: +r.battery_qty || 1,
+          memory: String(r.memory||'').split(';').filter(Boolean),
+          memory_qty: +r.memory_qty || 1
+        }));
+      }
       const spSheet = wb.Sheets['special_lenses']; if (spSheet) {
-        XLSX.utils.sheet_to_json(spSheet).forEach(r => out.special_lenses.push({ id: r.id, name: r.name }));
+        sheetToJsonSkipGuide(spSheet).forEach(r => out.special_lenses.push({
+          id: r.id, name: r.name,
+          focal_length: r.focal_length ?? '',
+          aperture: r.aperture ?? '',
+          mount: r.mount ?? '',
+          weight: r.weight != null ? +r.weight : undefined,
+          filter: r.filter ? +r.filter : null
+        }));
       }
       // Deduplicate all arrays by id (last row wins if same id appears multiple times)
       out.cameras       = dedupeById(out.cameras.slice().reverse()).reverse();
       out.lenses        = dedupeById(out.lenses.slice().reverse()).reverse();
       out.tripods       = dedupeById(out.tripods.slice().reverse()).reverse();
       out.special_lenses= dedupeById(out.special_lenses.slice().reverse()).reverse();
-      ['audio','lighting','drone','grip'].forEach(cat => {
+      ['audio','lighting','drone','grip','switcher'].forEach(cat => {
         out[cat] = dedupeById(out[cat].slice().reverse()).reverse();
       });
       EQUIP = out;
@@ -2035,18 +2277,36 @@ async function resolveLocation(rawLoc) {
   return null;
 }
 
+let _weatherReqId = 0;
+let _weatherDebounceTimer = null;
+function maybeFetchWeatherDebounced() {
+  clearTimeout(_weatherDebounceTimer);
+  _weatherDebounceTimer = setTimeout(maybeFetchWeather, 600);
+}
 async function maybeFetchWeather() {
   const b = state.basic;
   const rawLoc = (b.location && b.location !== '직접입력') ? b.location : b.locationCustom;
   if (!rawLoc || !b.startDate || !b.endDate) {
     state.weather = []; renderWeather(); return;
   }
+  const reqId = ++_weatherReqId;
+  renderWeatherStatus('loading');
   try {
     const resolved = await resolveLocation(rawLoc);
-    if (!resolved) { state.weather = []; renderWeather(); return; }
+    if (reqId !== _weatherReqId) return;
+    if (!resolved) {
+      state.weather = [];
+      renderWeatherStatus('error', '장소를 찾을 수 없습니다');
+      return;
+    }
     const url = `https://api.open-meteo.com/v1/forecast?latitude=${resolved.lat}&longitude=${resolved.lon}&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=Asia/Seoul&forecast_days=16`;
     const res = await fetch(url);
-    if (!res.ok) { state.weather = []; renderWeather(); return; }
+    if (reqId !== _weatherReqId) return;
+    if (!res.ok) {
+      state.weather = [];
+      renderWeatherStatus('error', '날씨 정보를 불러오지 못했습니다');
+      return;
+    }
     const data = await res.json();
     const times = data.daily.time;
     state.weather = [];
@@ -2062,9 +2322,31 @@ async function maybeFetchWeather() {
       });
     });
     state.weatherLocationName = resolved.displayName || '';
+    if (reqId !== _weatherReqId) return;
+    if (state.weather.length === 0) {
+      renderWeatherStatus('error', '촬영 기간의 날씨 데이터가 없습니다 (최대 16일 이내)');
+      return;
+    }
     renderWeather();
     saveState();
-  } catch(e) { state.weather = []; state.weatherLocationName = ''; renderWeather(); }
+  } catch(e) {
+    if (reqId !== _weatherReqId) return;
+    state.weather = []; state.weatherLocationName = '';
+    renderWeatherStatus('error', '네트워크 오류 — 다시 시도해 주세요');
+  }
+}
+function renderWeatherStatus(type, msg) {
+  const box = document.getElementById('weatherBox');
+  if (!box) return;
+  box.classList.remove('hidden');
+  if (type === 'loading') {
+    box.innerHTML = `<div style="font-size:13px;color:#93c5fd;display:flex;align-items:center;gap:8px;">
+      <span style="display:inline-block;width:13px;height:13px;border:2px solid #93c5fd;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0;"></span>
+      날씨 조회 중...
+    </div>`;
+  } else {
+    box.innerHTML = `<div style="font-size:12px;color:#94a3b8;display:flex;align-items:center;gap:5px;">⚠️ ${msg}</div>`;
+  }
 }
 function wmoIcon(code) {
   if (code === 0) return '☀️';
