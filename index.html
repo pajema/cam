@@ -1605,10 +1605,21 @@ function renderStep9() {
   const wName    = b.firstAD ? (b.firstAD.length > 1 ? b.firstAD.slice(1) : b.firstAD) : '';
   const wProgram = b.program.length > 8 ? b.program.slice(0, 8) : b.program;
   const fmtMD    = d => d ? d.slice(5).replace('-', '/') : '';
-  const wDate    = (b.startDate || b.endDate) ? `${fmtMD(b.startDate)} ~ ${fmtMD(b.endDate)}` : '';
+  const wDate    = (b.startDate || b.endDate)
+    ? (b.startDate === b.endDate ? fmtMD(b.startDate) : `${fmtMD(b.startDate)} ~ ${fmtMD(b.endDate)}`)
+    : '';
   const stripEmoji = s => s.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}]/gu, '').trim();
 
   const periodStr = `${fmtWeatherDate(b.startDate||'', null)}${b.endDate && b.endDate !== b.startDate ? ' ~ ' + fmtWeatherDate(b.endDate, b.startDate||null) : ''}`;
+
+  // 웹 레이아웃용: 같은 해이면 연도 생략
+  const _sY = (b.startDate || '').split('-')[0];
+  const _eY = (b.endDate   || '').split('-')[0];
+  const _crossYear = _sY && _eY && _sY !== _eY;
+  const fmtMDot = ds => { const [y,m,d] = ds.split('-'); return _crossYear ? `${y}.${m}.${d}` : `${m}.${d}`; };
+  const periodStrWeb = b.startDate
+    ? `${fmtMDot(b.startDate)}${b.endDate && b.endDate !== b.startDate ? ' ~ ' + fmtMDot(b.endDate) : ''}`
+    : '';
   const timeStr   = b.departureTimeUnknown ? '미정' : (b.departureTime || '—');
 
   // 공통: 카메라 설정값 데이터
@@ -1635,7 +1646,7 @@ function renderStep9() {
   const infoRows = [
     ['촬영감독', esc(b.requester) || '—'],
     b.firstAD ? ['담당 퍼스트', esc(b.firstAD)] : null,
-    ['촬영 기간', periodStr || '—'],
+    ['촬영 기간', periodStrWeb || '—'],
     ['출발 시간', timeStr],
     ['촬영 장소', esc(locStr) || '—'],
   ].filter(Boolean).map(([label, val], i) =>
