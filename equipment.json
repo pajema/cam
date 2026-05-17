@@ -1,0 +1,106 @@
+{
+  "cameras": [
+    { "id": "sony_fx9",       "brand": "Sony",   "model": "FX9",            "grade": 1, "max_resolution": "6K",  "max_fps": 120, "fps_4k": 120, "max_codec": "XAVC-I",          "weight": 2030, "mount": "E",  "codec_family": "XAVC",       "battery": ["BP-U70"],     "battery_qty": 2, "memory": ["XQD 240GB"],   "memory_qty": 2 },
+    { "id": "sony_fx6",       "brand": "Sony",   "model": "FX6",            "grade": 2, "max_resolution": "4K",  "max_fps": 240, "fps_4k": 120, "max_codec": "XAVC-I",          "weight": 890,  "mount": "E",  "codec_family": "XAVC",       "battery": ["NP-FZ100"],   "battery_qty": 3, "memory": ["CFexpress A"], "memory_qty": 2 },
+    { "id": "sony_fx3",       "brand": "Sony",   "model": "FX3",            "grade": 3, "max_resolution": "4K",  "max_fps": 120, "fps_4k": 120, "max_codec": "XAVC HS",         "weight": 715,  "mount": "E",  "codec_family": "XAVC",       "battery": ["NP-FZ100"],   "battery_qty": 3, "memory": ["CFexpress A"], "memory_qty": 2 },
+    { "id": "sony_a7s3",      "brand": "Sony",   "model": "A7S III",        "grade": 3, "max_resolution": "4K",  "max_fps": 120, "fps_4k": 120, "max_codec": "XAVC HS",         "weight": 699,  "mount": "E",  "codec_family": "XAVC",       "battery": ["NP-FZ100"],   "battery_qty": 3, "memory": ["CFexpress A"], "memory_qty": 2 },
+    { "id": "sony_a74",       "brand": "Sony",   "model": "A7 IV",          "grade": 4, "max_resolution": "4K",  "max_fps": 60,  "fps_4k": 60,  "max_codec": "XAVC S-I",        "weight": 658,  "mount": "E",  "codec_family": "XAVC",       "battery": ["NP-FZ100"],   "battery_qty": 3, "memory": ["CFexpress A"], "memory_qty": 2 },
+
+    { "id": "canon_c300_3",   "brand": "Canon",  "model": "C300 Mark III",  "grade": 1, "max_resolution": "4K",  "max_fps": 120, "fps_4k": 120, "max_codec": "Cinema RAW Light","weight": 1750, "mount": "EF", "codec_family": "Cinema RAW", "battery": ["BP-A30"],     "battery_qty": 2, "memory": ["CFexpress B"], "memory_qty": 2 },
+    { "id": "canon_c70",      "brand": "Canon",  "model": "C70",            "grade": 2, "max_resolution": "4K",  "max_fps": 120, "fps_4k": 120, "max_codec": "Cinema RAW Light","weight": 1170, "mount": "RF", "codec_family": "Cinema RAW", "battery": ["BP-A30"],     "battery_qty": 2, "memory": ["SD UHS-II"],   "memory_qty": 2 },
+    { "id": "canon_r5c",      "brand": "Canon",  "model": "R5 C",           "grade": 2, "max_resolution": "8K",  "max_fps": 60,  "fps_4k": 120, "max_codec": "Cinema RAW Light","weight": 770,  "mount": "RF", "codec_family": "Cinema RAW", "battery": ["LP-E6NH"],    "battery_qty": 4, "memory": ["CFexpress B"], "memory_qty": 2 },
+    { "id": "canon_r5",       "brand": "Canon",  "model": "R5",             "grade": 3, "max_resolution": "8K",  "max_fps": 30,  "fps_4k": 60,  "max_codec": "C-Log3",          "weight": 738,  "mount": "RF", "codec_family": "C-Log",      "battery": ["LP-E6NH"],    "battery_qty": 4, "memory": ["CFexpress B"], "memory_qty": 2 },
+
+    { "id": "red_vraptor",    "brand": "RED",    "model": "V-Raptor 8K",    "grade": 1, "max_resolution": "8K",  "max_fps": 120, "fps_4k": 120, "max_codec": "REDCODE RAW",     "weight": 1810, "mount": "RF", "codec_family": "REDCODE",    "battery": ["RED BRICK"],  "battery_qty": 3, "memory": ["RED MINI-MAG"],"memory_qty": 2 },
+    { "id": "red_komodo",     "brand": "RED",    "model": "KOMODO",         "grade": 2, "max_resolution": "6K",  "max_fps": 120, "fps_4k": 60,  "max_codec": "REDCODE RAW",     "weight": 970,  "mount": "RF", "codec_family": "REDCODE",    "battery": ["RED BRICK"],  "battery_qty": 3, "memory": ["CFexpress B"], "memory_qty": 2 },
+
+    { "id": "bm_ursa",        "brand": "기타",   "model": "Blackmagic URSA Mini Pro 12K","grade": 1,"max_resolution": "12K","max_fps": 80,"fps_4k": 120,"max_codec": "Blackmagic RAW","weight": 2310,"mount": "EF","codec_family": "BRAW",      "battery": ["V-Mount"],    "battery_qty": 2, "memory": ["CFast 2.0"],   "memory_qty": 2 },
+    { "id": "pana_gh6",       "brand": "기타",   "model": "Panasonic GH6",  "grade": 3, "max_resolution": "5.7K","max_fps": 120, "fps_4k": 60,  "max_codec": "ProRes",          "weight": 823,  "mount": "MFT","codec_family": "ProRes",    "battery": ["DMW-BLK22"],  "battery_qty": 3, "memory": ["CFexpress B"], "memory_qty": 2 }
+  ],
+
+  "lenses": [
+    { "id": "sony_2470gm2",  "brand": "Sony",  "model": "FE 24-70mm F2.8 GM II",     "focal_length": "24-70mm",  "aperture": "F2.8", "filter": 82, "mount": "E",   "weight": 695  },
+    { "id": "sony_70200gm2", "brand": "Sony",  "model": "FE 70-200mm F2.8 GM II",    "focal_length": "70-200mm", "aperture": "F2.8", "filter": 77, "mount": "E",   "weight": 1045 },
+    { "id": "sony_1635gm2",  "brand": "Sony",  "model": "FE 16-35mm F2.8 GM II",     "focal_length": "16-35mm",  "aperture": "F2.8", "filter": 82, "mount": "E",   "weight": 547  },
+    { "id": "sony_50gm",     "brand": "Sony",  "model": "FE 50mm F1.4 GM",           "focal_length": "50mm",     "aperture": "F1.4", "filter": 67, "mount": "E",   "weight": 516  },
+    { "id": "sony_85gm",     "brand": "Sony",  "model": "FE 85mm F1.4 GM",           "focal_length": "85mm",     "aperture": "F1.4", "filter": 77, "mount": "E",   "weight": 820  },
+
+    { "id": "canon_rf2470",  "brand": "Canon", "model": "RF 24-70mm F2.8L IS",       "focal_length": "24-70mm",  "aperture": "F2.8", "filter": 82, "mount": "RF",  "weight": 900  },
+    { "id": "canon_rf70200", "brand": "Canon", "model": "RF 70-200mm F2.8L IS",      "focal_length": "70-200mm", "aperture": "F2.8", "filter": 77, "mount": "RF",  "weight": 1070 },
+    { "id": "canon_rf24105", "brand": "Canon", "model": "RF 24-105mm F4L IS",        "focal_length": "24-105mm", "aperture": "F4",   "filter": 77, "mount": "RF",  "weight": 700  },
+    { "id": "canon_rf1535",  "brand": "Canon", "model": "RF 15-35mm F2.8L IS",       "focal_length": "15-35mm",  "aperture": "F2.8", "filter": 82, "mount": "RF",  "weight": 840  },
+
+    { "id": "canon_ef2470",  "brand": "Canon", "model": "EF 24-70mm F2.8L II",       "focal_length": "24-70mm",  "aperture": "F2.8", "filter": 82, "mount": "EF",  "weight": 805  },
+    { "id": "canon_ef70200", "brand": "Canon", "model": "EF 70-200mm F2.8L IS III",  "focal_length": "70-200mm", "aperture": "F2.8", "filter": 77, "mount": "EF",  "weight": 1480 },
+    { "id": "canon_ef1635",  "brand": "Canon", "model": "EF 16-35mm F2.8L III",      "focal_length": "16-35mm",  "aperture": "F2.8", "filter": 82, "mount": "EF",  "weight": 790  },
+
+    { "id": "pana_lumix1224","brand": "기타",  "model": "Lumix G 12-35mm F2.8 II",   "focal_length": "12-35mm",  "aperture": "F2.8", "filter": 58, "mount": "MFT", "weight": 305  },
+    { "id": "olympus_4015",  "brand": "기타",  "model": "M.Zuiko 40-150mm F2.8",     "focal_length": "40-150mm", "aperture": "F2.8", "filter": 72, "mount": "MFT", "weight": 760  }
+  ],
+
+  "tripods": [
+    { "id": "sachtler_v25",  "model": "Sachtler Video 25",   "min_payload": 8000,  "max_payload": 25000, "weight": 6500 },
+    { "id": "sachtler_v18",  "model": "Sachtler Video 18",   "min_payload": 5000,  "max_payload": 18000, "weight": 5000 },
+    { "id": "sachtler_v12",  "model": "Sachtler Video 12",   "min_payload": 3000,  "max_payload": 12000, "weight": 4000 },
+    { "id": "manfrotto_504", "model": "Manfrotto 504HD",     "min_payload": 1500,  "max_payload": 7500,  "weight": 3300 },
+    { "id": "manfrotto_502", "model": "Manfrotto 502HD",     "min_payload": 1000,  "max_payload": 6000,  "weight": 2500 },
+    { "id": "vinten_blue3",  "model": "Vinten Vision Blue3", "min_payload": 1000,  "max_payload": 9000,  "weight": 4200 },
+    { "id": "vinten_blue",   "model": "Vinten Vision Blue",  "min_payload": 500,   "max_payload": 5000,  "weight": 3000 }
+  ],
+
+  "audio": [
+    { "id": "sennheiser_ew", "name": "Sennheiser EW 100 G4 무선마이크 세트" },
+    { "id": "boom_416",      "name": "Sennheiser MKH 416 붐마이크" },
+    { "id": "boom_pole",     "name": "K-Tek 붐폴" },
+    { "id": "zoom_f8n",      "name": "Zoom F8n Pro 오디오 레코더" },
+    { "id": "tascam_dr60",   "name": "Tascam DR-60D 오디오 레코더" },
+    { "id": "xlr_cable",     "name": "XLR 케이블 (5m)" },
+    { "id": "lav_dpa",       "name": "DPA 4060 라발리에 마이크" },
+    { "id": "headphones",    "name": "모니터링 헤드폰" }
+  ],
+
+  "lighting": [
+    { "id": "aputure_600d",  "name": "Aputure LS 600d Pro" },
+    { "id": "aputure_300x",  "name": "Aputure LS 300X" },
+    { "id": "litepanel_g3",  "name": "Litepanels Gemini 2x1 Soft" },
+    { "id": "astera_titan",  "name": "Astera Titan Tube" },
+    { "id": "led_panel",     "name": "Aputure Amaran P60c LED 패널" },
+    { "id": "softbox",       "name": "Aputure Light Dome III 소프트박스" },
+    { "id": "stand_c",       "name": "C-스탠드 40인치" },
+    { "id": "stand_combo",   "name": "Combo 스탠드" }
+  ],
+
+  "drone": [
+    { "id": "mavic3_pro",  "name": "DJI MAVIC 3 PRO",  "max_resolution": "5.1K", "fps_4k": 60,  "max_codec": "H.265",         "weight": 958,  "battery": ["Mavic 3 배터리 플러스"],   "battery_qty": 2, "memory": ["microSD V60 128GB"], "memory_qty": 2 },
+    { "id": "mavic3_cine", "name": "DJI MAVIC 3 CINE", "max_resolution": "5.1K", "fps_4k": 50,  "max_codec": "ProRes 422 HQ", "weight": 895,  "battery": ["Mavic 3 배터리 플러스"],   "battery_qty": 2, "memory": ["microSD V60 128GB"], "memory_qty": 2 },
+    { "id": "inspire3",    "name": "DJI Inspire 3",    "max_resolution": "8K",   "fps_4k": 120, "max_codec": "CinemaDNG",     "weight": 3995, "battery": ["TB51 인텔리전트 배터리"], "battery_qty": 2, "memory": ["DJI PROSSD 1TB"],   "memory_qty": 1 },
+    { "id": "mini4_pro",   "name": "DJI Mini 4 Pro",   "max_resolution": "4K",   "fps_4k": 60,  "max_codec": "H.265",         "weight": 249,  "battery": ["Mini 4 Pro 배터리"],      "battery_qty": 2, "memory": ["microSD V30 64GB"], "memory_qty": 1 }
+  ],
+
+  "grip": [
+    { "id": "rs3_pro",          "name": "DJI RS3 Pro 짐벌" },
+    { "id": "ronin_2",          "name": "DJI Ronin 2 짐벌" },
+    { "id": "slider_edelkrone", "name": "Edelkrone SliderPlus PRO" },
+    { "id": "polecam",          "name": "Polecam 7m 폴캠" },
+    { "id": "tilta_shoulder",   "name": "Tilta 숄더리그" },
+    { "id": "smallrig_cage",    "name": "SmallRig 카메라 케이지" },
+    { "id": "matte_box",        "name": "Tilta Mirage 매트박스" },
+    { "id": "follow_focus",     "name": "Tilta Nucleus-N 팔로우포커스" }
+  ],
+
+  "switcher": [
+    { "id": "atem_mini_pro",   "name": "Blackmagic ATEM Mini Pro ISO" },
+    { "id": "atem_mini_ext",   "name": "Blackmagic ATEM Mini Extreme ISO" },
+    { "id": "atem_studio_4k",  "name": "Blackmagic ATEM Television Studio Pro 4K" },
+    { "id": "roland_v8hd",     "name": "Roland V-8HD" }
+  ],
+
+  "special_lenses": [
+    { "id": "innovision_probe2", "name": "Innovision Probe II 특수렌즈" },
+    { "id": "laowa_probe",       "name": "LAOWA 24mm T14 PeriProbe 특수렌즈" },
+    { "id": "canon_tse17",       "name": "Canon TS-E 17mm F4L (틸트쉬프트)" },
+    { "id": "canon_tse24",       "name": "Canon TS-E 24mm F3.5L II (틸트쉬프트)" },
+    { "id": "canon_tse45",       "name": "Canon TS-E 45mm F2.8 (틸트쉬프트)" },
+    { "id": "lensbaby_velvet",   "name": "Lensbaby Velvet 56mm 아트렌즈" }
+  ]
+}

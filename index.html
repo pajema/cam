@@ -1,0 +1,2169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>장비 반출 의뢰서</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --cp: #2563eb; --cpd: #1d4ed8; --cpl: #eff6ff; --cpr: rgba(37,99,235,.14);
+      --cs: #ffffff; --cb: #f1f5f9; --cbr: #e2e8f0;
+      --ct: #0f172a; --ct2: #475569; --ct3: #94a3b8;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: var(--cb); color: var(--ct);
+    }
+    /* Tile toggle */
+    .btn-tile { transition: all .18s cubic-bezier(.4,0,.2,1); }
+    .btn-tile:active { transform: scale(0.96); }
+    .btn-tile.selected {
+      background: linear-gradient(135deg, var(--cpd), var(--cp)) !important;
+      color: #fff !important; border-color: var(--cp) !important;
+      box-shadow: 0 6px 20px var(--cpr);
+    }
+    /* Badge */
+    .badge-rec {
+      background: #059669; color: #fff; font-size: 10px; font-weight: 700;
+      padding: 2px 8px; border-radius: 9999px; margin-left: 6px; vertical-align: middle;
+    }
+    /* Step visibility */
+    .step { display: none; }
+    .step.active { display: block; animation: fadeUp .22s ease; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    /* Form inputs */
+    .f-input {
+      width: 100%; border: 2px solid var(--cbr); border-radius: 12px;
+      padding: 11px 14px; font-size: 16px; background: var(--cs); color: var(--ct);
+      transition: border-color .18s, box-shadow .18s; -webkit-appearance: none;
+    }
+    .f-input:focus { outline: none; border-color: var(--cp); box-shadow: 0 0 0 4px var(--cpr); }
+    /* Section card */
+    .s-card {
+      background: var(--cs); border-radius: 18px;
+      padding: 18px 16px; box-shadow: 0 1px 6px rgba(0,0,0,.06); margin-bottom: 12px;
+    }
+    /* Item selection card */
+    .item-card {
+      border: 2px solid var(--cbr); border-radius: 16px; padding: 13px 15px;
+      background: var(--cs); cursor: pointer; transition: all .18s ease;
+      box-shadow: 0 1px 3px rgba(0,0,0,.05); margin-bottom: 8px;
+    }
+    .item-card:active { transform: scale(0.98); }
+    .item-card.sel {
+      border-color: var(--cp) !important; background: var(--cpl) !important;
+      box-shadow: 0 4px 16px var(--cpr) !important;
+    }
+    .item-card.dim { opacity: 0.45; }
+    /* Step header */
+    .step-hd { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 20px; }
+    .step-icon {
+      width: 40px; height: 40px; flex-shrink: 0;
+      background: linear-gradient(135deg, var(--cpd), #3b82f6);
+      border-radius: 12px; display: flex; align-items: center; justify-content: center;
+      font-size: 18px; box-shadow: 0 4px 14px var(--cpr);
+    }
+    .step-ttl { font-size: 18px; font-weight: 800; color: var(--ct); line-height: 1.3; }
+    .step-sub { font-size: 12px; color: var(--ct3); margin-top: 3px; line-height: 1.5; }
+    /* Field label */
+    .f-label {
+      display: flex; align-items: center; gap: 5px;
+      font-size: 13px; font-weight: 600; color: var(--ct2); margin-bottom: 6px;
+    }
+    .f-req { color: #ef4444; }
+    /* Section label */
+    .sec-lbl {
+      font-size: 13px; font-weight: 700; color: var(--ct2);
+      margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
+    }
+    /* Qty row */
+    .qty-row {
+      display: flex; align-items: center; gap: 8px;
+      background: var(--cs); border: 1.5px solid var(--cbr);
+      border-radius: 12px; padding: 10px 12px; margin-bottom: 8px;
+    }
+    .qty-btn {
+      width: 32px; height: 32px; border: 1.5px solid var(--cbr); border-radius: 8px;
+      background: #f8fafc; cursor: pointer; font-size: 16px; font-weight: 700;
+      color: var(--ct2); transition: all .15s; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .qty-btn:active { transform: scale(0.9); background: var(--cbr); }
+    .qty-input {
+      width: 44px; text-align: center; border: 1.5px solid var(--cbr); border-radius: 8px;
+      padding: 5px 4px; font-size: 14px; font-weight: 600; background: white; color: var(--ct);
+    }
+    .qty-input:focus { outline: none; border-color: var(--cp); }
+    .qty-del {
+      width: 30px; height: 30px; border: none; background: transparent;
+      border-radius: 8px; cursor: pointer; font-size: 18px; color: var(--ct3);
+      transition: all .15s; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+    }
+    .qty-del:hover { color: #ef4444; background: #fef2f2; }
+    /* Lens qty controls (inside selected card) */
+    .lens-qty-btn {
+      width: 26px; height: 26px; border: 1.5px solid rgba(255,255,255,.6); border-radius: 7px;
+      background: rgba(255,255,255,.7); cursor: pointer; font-size: 14px; font-weight: 700;
+      color: var(--cpd); transition: all .15s; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .lens-qty-btn:active { transform: scale(0.9); }
+    /* Settings select */
+    .f-select {
+      width: 100%; border: 1.5px solid var(--cbr); border-radius: 10px;
+      padding: 9px 10px; font-size: 13px; background: white; color: var(--ct);
+      transition: border-color .18s; -webkit-appearance: none;
+    }
+    .f-select:focus { outline: none; border-color: var(--cp); box-shadow: 0 0 0 3px var(--cpr); }
+    /* Preview */
+    .preview-table { font-size: 13px; border-collapse: collapse; }
+    .preview-table th, .preview-table td { border: 1px solid #9ca3af; padding: 5px 8px; vertical-align: middle; }
+    .preview-table th { background: #e5e7eb; font-weight: 700; white-space: nowrap; text-align: left; }
+    .preview-group-hdr td { background: #d1d5db !important; color: #111827; padding: 4px 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; border: 1px solid #9ca3af; }
+    .preview-sub td { color: #6b7280; font-size: 11px !important; padding-top: 3px !important; padding-bottom: 3px !important; }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body>
+
+<!-- 헤더 -->
+<header class="bg-white sticky top-0 z-30 no-print" style="box-shadow:0 2px 12px rgba(0,0,0,.07);">
+  <div class="max-w-3xl mx-auto px-4 pt-3.5 pb-2 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div style="width:32px;height:32px;background:linear-gradient(135deg,#1d4ed8,#3b82f6);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 3px 10px rgba(37,99,235,.3);">📋</div>
+      <h1 style="font-size:15px;font-weight:800;color:#0f172a;letter-spacing:-0.3px;">장비 반출 의뢰서</h1>
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="resetBtn" style="font-size:12px;font-weight:500;color:#94a3b8;padding:4px 8px;border-radius:8px;transition:color .15s;">초기화</button>
+      <button id="gearBtn" style="width:34px;height:34px;border:2px solid #e2e8f0;border-radius:10px;background:white;font-size:16px;display:flex;align-items:center;justify-content:center;" title="장비 데이터 관리">⚙️</button>
+    </div>
+  </div>
+  <div class="max-w-3xl mx-auto px-4 pb-3.5">
+    <div class="flex items-center justify-between mb-1.5">
+      <span id="stepLabel" style="font-size:11px;font-weight:500;color:#94a3b8;">1 / 9</span>
+      <span id="stepTitle" style="font-size:12px;font-weight:700;color:#2563eb;">기본 정보</span>
+    </div>
+    <div class="w-full rounded-full" style="height:6px;background:#f1f5f9;">
+      <div id="progressBar" class="rounded-full transition-all" style="width:11%;height:6px;background:linear-gradient(90deg,#1d4ed8,#60a5fa);"></div>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-3xl mx-auto px-4 py-5 pb-32">
+
+  <!-- 1단계: 기본 정보 -->
+  <section id="step-1" class="step active">
+    <div class="step-hd">
+      <div class="step-icon">📋</div>
+      <div>
+        <div class="step-ttl">기본 정보</div>
+        <div class="step-sub">촬영감독과 촬영 일정을 입력하세요</div>
+      </div>
+    </div>
+
+    <div class="s-card">
+      <div class="space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="f-label">👤 촬영감독 <span class="f-req">*</span></label>
+            <input id="f-requester" type="text" placeholder="예: 홍길동" class="f-input" />
+          </div>
+          <div>
+            <label class="f-label">🎙 담당 퍼스트</label>
+            <input id="f-firstAD" type="text" placeholder="예: 김철수" class="f-input" />
+          </div>
+        </div>
+        <div>
+          <label class="f-label">🎬 프로그램명</label>
+          <input id="f-program" type="text" placeholder="예: 다큐멘터리 OO편" class="f-input" />
+        </div>
+      </div>
+    </div>
+
+    <div class="s-card">
+      <div class="sec-lbl">📅 촬영 기간</div>
+      <div class="grid grid-cols-2 gap-3 mb-4">
+        <div>
+          <label class="f-label">시작일 <span class="f-req">*</span></label>
+          <input id="f-startDate" type="date" class="f-input" />
+        </div>
+        <div>
+          <label class="f-label">종료일 <span class="f-req">*</span></label>
+          <input id="f-endDate" type="date" class="f-input" />
+        </div>
+      </div>
+      <label class="f-label">🕐 출발 시간</label>
+      <div class="flex gap-2">
+        <input id="f-departureTime" type="time" class="f-input" style="flex:2;" />
+        <button id="undecidedTimeBtn" class="btn-tile border-2 rounded-xl font-semibold text-sm" style="flex:1;border-color:#e2e8f0;background:white;color:#475569;">미정</button>
+      </div>
+    </div>
+
+    <div class="s-card">
+      <div class="sec-lbl">📍 촬영 장소</div>
+      <div class="grid grid-cols-3 gap-2 mb-3">
+        <button data-loc="사내" class="loc-btn btn-tile border-2 rounded-2xl py-3.5 flex flex-col items-center justify-center gap-1 bg-white" style="border-color:#e2e8f0;">
+          <span style="font-size:20px;">🏢</span>
+          <span style="font-size:13px;font-weight:700;">사내</span>
+          <span style="font-size:10px;color:#94a3b8;">회사 사옥 내</span>
+        </button>
+        <button data-loc="시내" class="loc-btn btn-tile border-2 rounded-2xl py-3.5 flex flex-col items-center justify-center gap-1 bg-white" style="border-color:#e2e8f0;">
+          <span style="font-size:20px;">🏙️</span>
+          <span style="font-size:13px;font-weight:700;">시내</span>
+          <span style="font-size:10px;color:#94a3b8;">서울 시내</span>
+        </button>
+        <button data-loc="직접입력" class="loc-btn btn-tile border-2 rounded-2xl py-3.5 flex flex-col items-center justify-center gap-1 bg-white" style="border-color:#e2e8f0;">
+          <span style="font-size:20px;">📝</span>
+          <span style="font-size:13px;font-weight:700;">직접입력</span>
+          <span style="font-size:10px;color:#94a3b8;">지역 이름(예:광주)</span>
+        </button>
+      </div>
+      <input id="f-locationCustom" type="text" placeholder="장소를 입력하세요" class="f-input" style="display:none;" />
+    </div>
+
+    <div id="weatherBox" class="hidden s-card" style="background:#eff6ff;border:2px solid #bfdbfe;font-size:13px;"></div>
+  </section>
+
+  <!-- 2단계: 촬영 방식 -->
+  <section id="step-2" class="step">
+    <div class="step-hd">
+      <div class="step-icon">🎬</div>
+      <div>
+        <div class="step-ttl">촬영 방식</div>
+        <div class="step-sub">카메라 구성과 추가 장비 카테고리를 선택하세요</div>
+      </div>
+    </div>
+
+    <div class="s-card">
+      <div class="sec-lbl">📷 카메라 구성</div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button data-mode="1cam" class="mode-btn btn-tile border-2 rounded-2xl py-4 px-3 bg-white flex flex-col items-center gap-1.5" style="border-color:#e2e8f0;">
+          <span style="font-size:26px;">📷</span>
+          <span style="font-size:14px;font-weight:700;">1캠</span>
+          <span style="font-size:11px;color:#94a3b8;">단일캠 촬영</span>
+        </button>
+        <button data-mode="2cam" class="mode-btn btn-tile border-2 rounded-2xl py-4 px-3 bg-white flex flex-col items-center gap-1.5" style="border-color:#e2e8f0;">
+          <span style="font-size:26px;">🎥</span>
+          <span style="font-size:14px;font-weight:700;">2캠</span>
+          <span style="font-size:11px;color:#94a3b8;">메인 + 서브</span>
+        </button>
+        <button data-mode="multicam" class="mode-btn btn-tile border-2 rounded-2xl py-4 px-3 bg-white flex flex-col items-center gap-1.5" style="border-color:#e2e8f0;">
+          <span style="font-size:26px;">🎞️</span>
+          <span style="font-size:14px;font-weight:700;">멀티캠</span>
+          <span style="font-size:11px;color:#94a3b8;">동시 녹화</span>
+        </button>
+        <button data-mode="none" class="mode-btn btn-tile border-2 rounded-2xl py-4 px-3 bg-white flex flex-col items-center gap-1.5" style="border-color:#e2e8f0;">
+          <span style="font-size:26px;">🚫</span>
+          <span style="font-size:14px;font-weight:700;">카메라 없음</span>
+          <span style="font-size:11px;color:#94a3b8;">장비만</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="s-card">
+      <div class="sec-lbl">🎛️ 추가 장비 카테고리 <span style="font-weight:400;color:#94a3b8;font-size:11px;margin-left:4px;">복수 선택 가능</span></div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button data-cat="audio"    class="cat-btn btn-tile border-2 rounded-2xl py-4 px-3 bg-white flex flex-col items-center gap-1.5" style="border-color:#e2e8f0;">
+          <span style="font-size:26px;">🎤</span>
+          <span style="font-size:14px;font-weight:700;">음향</span>
+        </button>
+        <button data-cat="lighting" class="cat-btn btn-tile border-2 rounded-2xl py-4 px-3 bg-white flex flex-col items-center gap-1.5" style="border-color:#e2e8f0;">
+          <span style="font-size:26px;">💡</span>
+          <span style="font-size:14px;font-weight:700;">조명</span>
+        </button>
+        <button data-cat="drone"    class="cat-btn btn-tile border-2 rounded-2xl py-4 px-3 bg-white flex flex-col items-center gap-1.5" style="border-color:#e2e8f0;">
+          <span style="font-size:26px;">🚁</span>
+          <span style="font-size:14px;font-weight:700;">드론</span>
+        </button>
+        <button data-cat="grip"     class="cat-btn btn-tile border-2 rounded-2xl py-4 px-3 bg-white flex flex-col items-center gap-1.5" style="border-color:#e2e8f0;">
+          <span style="font-size:26px;">🎬</span>
+          <span style="font-size:14px;font-weight:700;">그립</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3단계: 카메라 -->
+  <section id="step-3" class="step">
+    <div class="step-hd">
+      <div class="step-icon">📷</div>
+      <div>
+        <div class="step-ttl">카메라 선정</div>
+        <div id="cam-helper" class="step-sub"></div>
+      </div>
+    </div>
+    <div id="cam-summary" class="hidden mb-4"></div>
+    <div id="cam-list"></div>
+  </section>
+
+  <!-- 4단계: 렌즈 -->
+  <section id="step-4" class="step">
+    <div class="step-hd">
+      <div class="step-icon">🔭</div>
+      <div>
+        <div class="step-ttl">렌즈 선정</div>
+        <div class="step-sub">선정된 카메라 마운트와 호환되는 렌즈만 표시됩니다</div>
+      </div>
+    </div>
+    <div id="lens-list"></div>
+  </section>
+
+  <!-- 5단계: 삼각대 -->
+  <section id="step-5" class="step">
+    <div class="step-hd">
+      <div class="step-icon">🎯</div>
+      <div>
+        <div class="step-ttl">삼각대 선정</div>
+        <div class="step-sub">카메라 + 렌즈 합산 무게 기준으로 추천이 표시됩니다</div>
+      </div>
+    </div>
+    <div id="tripod-list"></div>
+  </section>
+
+  <!-- 6단계: 추가 장비 -->
+  <section id="step-6" class="step">
+    <div class="step-hd">
+      <div class="step-icon">🎛️</div>
+      <div>
+        <div class="step-ttl">추가 장비 선택</div>
+        <div class="step-sub">선택한 카테고리의 장비를 고르세요</div>
+      </div>
+    </div>
+    <div id="extras-list"></div>
+  </section>
+
+  <!-- 7단계: 수량 조정 -->
+  <section id="step-7" class="step">
+    <div class="step-hd">
+      <div class="step-icon">🔢</div>
+      <div>
+        <div class="step-ttl">수량 조정 <span style="font-size:12px;font-weight:400;color:#94a3b8;">· 길게 누르면 외부임차 지정</span></div>
+        <div class="step-sub">항목을 수정·삭제하거나 직접 추가할 수 있습니다</div>
+      </div>
+    </div>
+    <div id="qty-list" class="mb-4"></div>
+
+    <div class="s-card">
+      <div class="sec-lbl">➕ 항목 직접 추가</div>
+      <div class="flex gap-2">
+        <input id="manual-name" type="text" placeholder="장비명" class="f-input flex-1" style="font-size:14px;padding:10px 12px;" />
+        <input id="manual-qty" type="number" min="1" value="1" class="f-input text-center" style="font-size:14px;padding:10px 8px;width:56px;" />
+        <button id="manual-add" class="px-4 rounded-xl text-sm font-bold text-white" style="background:linear-gradient(135deg,#1d4ed8,#3b82f6);box-shadow:0 4px 12px rgba(37,99,235,.3);white-space:nowrap;flex-shrink:0;">추가</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8단계: 카메라 설정값 + 메모 -->
+  <section id="step-8" class="step">
+    <div class="step-hd">
+      <div class="step-icon">⚙️</div>
+      <div>
+        <div class="step-ttl">설정값 및 메모</div>
+        <div class="step-sub">카메라 설정값을 입력하세요 (선택)</div>
+      </div>
+    </div>
+    <div id="cam-settings" class="mb-4"></div>
+
+    <div class="s-card">
+      <label class="f-label">📝 메모 · 전달사항</label>
+      <textarea id="f-memo" rows="5" placeholder="장비실·오디오맨에게 전달할 내용을 적어주세요." class="f-input" style="resize:vertical;font-size:14px;padding:12px 14px;"></textarea>
+    </div>
+  </section>
+
+  <!-- 9단계: 미리보기 -->
+  <section id="step-9" class="step">
+    <div class="step-hd">
+      <div class="step-icon">✅</div>
+      <div>
+        <div class="step-ttl">미리보기 · 저장</div>
+        <div class="step-sub">의뢰서를 확인하고 저장하거나 공유하세요</div>
+      </div>
+    </div>
+    <div class="bg-white rounded-2xl p-4 mb-4 overflow-x-auto" style="box-shadow:0 1px 6px rgba(0,0,0,.06);" id="preview-area"></div>
+  </section>
+
+</main>
+
+<!-- A4 출력용 숨김 컨테이너 (이미지 캡처 전용) -->
+<div id="print-container" style="position:fixed;left:-9999px;top:0;pointer-events:none;"></div>
+
+<!-- 푸터 네비게이션 -->
+<footer class="fixed bottom-0 left-0 right-0 bg-white z-30 no-print" style="box-shadow:0 -4px 20px rgba(0,0,0,.08);">
+  <div class="max-w-3xl mx-auto px-4 py-3 flex gap-3">
+    <button id="prevBtn" class="flex-1 py-3.5 rounded-2xl font-semibold text-sm transition-all" style="border:2px solid #e2e8f0;color:#64748b;background:white;">← 이전</button>
+    <button id="nextBtn" class="py-3.5 rounded-2xl font-bold text-base text-white transition-all" style="flex:2.5;background:linear-gradient(135deg,#1d4ed8,#3b82f6);box-shadow:0 6px 20px rgba(37,99,235,.35);">다음 →</button>
+  </div>
+</footer>
+
+<!-- 톱니바퀴 모달 -->
+<div id="gearModal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4" style="background:rgba(0,0,0,.45);">
+  <div class="bg-white rounded-2xl p-5 max-w-sm w-full" style="box-shadow:0 20px 60px rgba(0,0,0,.2);">
+    <div class="flex items-center gap-2.5 mb-3">
+      <div style="width:36px;height:36px;background:#f1f5f9;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;">⚙️</div>
+      <h3 style="font-size:15px;font-weight:800;">장비 데이터 관리</h3>
+    </div>
+    <p style="font-size:12px;color:#64748b;line-height:1.6;margin-bottom:14px;">기본 내장 장비 데이터를 엑셀로 내보내거나, 수정한 엑셀로 교체할 수 있습니다. 엑셀 첫 시트의 '설명서'를 먼저 확인하세요.</p>
+    <div class="space-y-2">
+      <button id="excelDownload" class="w-full py-2.5 rounded-xl text-sm font-bold text-white" style="background:linear-gradient(135deg,#1d4ed8,#3b82f6);">엑셀 다운로드</button>
+      <label class="block w-full py-2.5 rounded-xl text-sm font-bold text-center cursor-pointer" style="background:#f1f5f9;color:#475569;border:2px solid #e2e8f0;">
+        엑셀 업로드
+        <input id="excelUpload" type="file" accept=".xlsx,.xls" class="hidden" />
+      </label>
+      <button id="excelReset" class="w-full text-xs py-2" style="color:#ef4444;">기본 데이터로 되돌리기</button>
+    </div>
+    <button id="closeGear" class="w-full py-2.5 rounded-xl text-sm font-semibold mt-4" style="border:2px solid #e2e8f0;color:#475569;">닫기</button>
+  </div>
+</div>
+
+<!-- 토스트 -->
+<div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 text-white text-sm px-4 py-2 rounded-full opacity-0 transition-opacity z-40 pointer-events-none" style="background:#1e293b;box-shadow:0 4px 16px rgba(0,0,0,.2);"></div>
+
+<script>
+/* =========================================================
+   장비 반출 의뢰서 — 메인 스크립트
+   ========================================================= */
+
+const STORAGE_KEY = 'equipment-release-state-v1';
+const EQUIP_KEY   = 'equipment-data-v1';
+
+const STEP_TITLES = {
+  1: '기본 정보', 2: '촬영 방식', 3: '카메라', 4: '렌즈',
+  5: '삼각대', 6: '추가 장비', 7: '수량 조정', 8: '메모', 9: '미리보기'
+};
+
+let EQUIP = null;
+let state = defaultState();
+
+function getTomorrow() {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+function defaultState() {
+  const tomorrow = getTomorrow();
+  return {
+    step: 1,
+    basic: { requester: '', program: '', firstAD: '', startDate: tomorrow, endDate: tomorrow, departureTime: '09:00', departureTimeUnknown: false, location: '', locationCustom: '' },
+    shootingMode: '',
+    extraCategories: [],
+    cams: [],
+    mainCamId: null,
+    lenses: {},
+    lensQty: {},
+    tripods: {},
+    extras: { audio: [], lighting: [], drone: [], grip: [], switcher: [] },
+    externalRental: {},
+    qtyOverride: {},
+    removed: [],
+    manual: [],
+    camSettings: {},
+    memo: '',
+    weather: []
+  };
+}
+
+const SETTINGS_OPTIONS = {
+  resolution: ['HD', 'UHD', '최대'],
+  fps:        ['23.976','29.97', '59.94'],
+  log: {
+    'Sony':  ['rec709', 'S-Log3', 'S-Log3.cine', 'HLG'],
+    'Canon': ['rec709', 'C-Log3', 'C-Log2', 'C-Log'],
+    'RED':   ['rec709', 'REDLogFilm', 'Log3G10'],
+    '기타':  ['없음', 'V-Log', 'F-Log', 'BRAW Log', 'HLG']
+  },
+  codec: {
+    'Sony':  ['XAVC HS', 'XAVC S', 'XAVC S-I', 'XAVC-I', 'ProRes 422'],
+    'Canon': ['Cinema RAW Light', 'XF-AVC', 'H.265', 'H.264'],
+    'RED':   ['REDCODE RAW (HQ)', 'REDCODE RAW (MQ)', 'REDCODE RAW (LQ)', 'ProRes 422'],
+    '기타':  ['Blackmagic RAW', 'ProRes 422 HQ', 'ProRes 422', 'H.265', 'H.264']
+  }
+};
+
+/* ---------------- 데이터 로드 ---------------- */
+async function loadEquipment() {
+  const cached = localStorage.getItem(EQUIP_KEY);
+  if (cached) {
+    try { EQUIP = JSON.parse(cached); return; } catch(e) {}
+  }
+  const res = await fetch('equipment.json');
+  EQUIP = await res.json();
+}
+
+/* ---------------- 상태 저장/복원 ---------------- */
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+function loadState() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) return;
+  try {
+    const loaded = JSON.parse(raw);
+    state = Object.assign(defaultState(), loaded);
+    if (Array.isArray(state.externalRental)) state.externalRental = {};
+  } catch(e) {}
+}
+function resetState() {
+  if (!confirm('모든 입력값을 초기화하시겠습니까?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state = defaultState();
+  goStep(1);
+  renderAll();
+  toast('초기화되었습니다.');
+}
+
+/* ---------------- 진행 바 ---------------- */
+function activeSteps() {
+  const skip = new Set();
+  if (state.shootingMode === 'none') { skip.add(3); skip.add(4); skip.add(5); }
+  if (state.extraCategories.length === 0) skip.add(6);
+  return [1,2,3,4,5,6,7,8,9].filter(n => !skip.has(n));
+}
+function updateProgress() {
+  const active = activeSteps();
+  const idx = active.indexOf(state.step);
+  const pct = idx >= 0 ? Math.round(((idx + 1) / active.length) * 100) : 0;
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('stepLabel').textContent = `${state.step} / 9`;
+  document.getElementById('stepTitle').textContent = STEP_TITLES[state.step] || '';
+}
+function goStep(n) {
+  document.querySelectorAll('.step').forEach(el => el.classList.remove('active'));
+  const tgt = document.getElementById(`step-${n}`);
+  if (tgt) tgt.classList.add('active');
+  state.step = n;
+  // 톱니바퀴는 1단계에서만 노출
+  document.getElementById('gearBtn').style.display = (n === 1) ? 'flex' : 'none';
+  updateProgress();
+  saveState();
+  if (n === 3) renderStep3();
+  if (n === 4) renderStep4();
+  if (n === 5) renderStep5();
+  if (n === 6) renderStep6();
+  if (n === 7) renderStep7();
+  if (n === 8) renderStep8();
+  if (n === 9) renderStep9();
+  const active = activeSteps();
+  const isLast = active[active.length - 1] === n;
+  document.getElementById('nextBtn').textContent = isLast ? '📤 저장 후 공유하기' : '다음 →';
+  window.scrollTo(0, 0);
+}
+
+/* ---------------- 다음/이전 네비게이션 ---------------- */
+function nextStep() {
+  if (!validateStep(state.step)) return;
+  const active = activeSteps();
+  const idx = active.indexOf(state.step);
+  if (idx === -1 || idx === active.length - 1) return;
+  goStep(active[idx + 1]);
+}
+function prevStep() {
+  const active = activeSteps();
+  const idx = active.indexOf(state.step);
+  if (idx <= 0) return;
+  goStep(active[idx - 1]);
+}
+
+/* ---------------- 검증 ---------------- */
+function validateStep(n) {
+  if (n === 1) {
+    const b = state.basic;
+    if (!b.requester.trim()) { toast('촬영감독 이름을 입력해주세요.'); return false; }
+    if (!b.startDate) { toast('촬영 시작일을 입력해주세요.'); return false; }
+    if (!b.endDate)   { toast('촬영 종료일을 입력해주세요.'); return false; }
+    if (b.startDate > b.endDate) { toast('종료일이 시작일보다 빠릅니다.'); return false; }
+  }
+  if (n === 2) {
+    if (!state.shootingMode) { toast('촬영 방식을 선택해주세요.'); return false; }
+  }
+  if (n === 3) {
+    if (state.shootingMode !== 'none' && state.cams.length === 0) {
+      toast('카메라를 1대 이상 선택해주세요.'); return false;
+    }
+    if (state.shootingMode === '2cam' && state.cams.length < 2) {
+      toast('서브 카메라까지 선택해주세요.'); return false;
+    }
+  }
+  return true;
+}
+
+/* ---------------- 1단계 ---------------- */
+function bindStep1() {
+  ['requester','program','firstAD','locationCustom'].forEach(k => {
+    const el = document.getElementById('f-' + k);
+    el.addEventListener('input', () => { state.basic[k] = el.value; saveState(); maybeFetchWeather(); });
+  });
+
+  // 시작일: 변경 시 종료일 min 동기화
+  const startEl = document.getElementById('f-startDate');
+  const endEl   = document.getElementById('f-endDate');
+  const onStartDate = () => {
+    if (!startEl.value) return;
+    state.basic.startDate = startEl.value;
+    endEl.min = startEl.value;
+    endEl.setAttribute('min', startEl.value);
+    if (state.basic.endDate < startEl.value) {
+      state.basic.endDate = startEl.value;
+      endEl.value = startEl.value;
+    }
+    saveState(); maybeFetchWeather();
+  };
+  startEl.addEventListener('input',  onStartDate);
+  startEl.addEventListener('change', onStartDate);   // iOS Safari는 change만 발생
+
+  const onEndDate = () => {
+    if (!endEl.value) return;
+    if (endEl.value < state.basic.startDate) {
+      endEl.value = state.basic.startDate;
+    }
+    state.basic.endDate = endEl.value;
+    saveState(); maybeFetchWeather();
+  };
+  endEl.addEventListener('input',  onEndDate);
+  endEl.addEventListener('change', onEndDate);       // iOS Safari는 change만 발생
+
+  // 출발 시간 — 클릭 시 미정 자동 해제 (disabled 우회: mousedown 사용)
+  const timeEl = document.getElementById('f-departureTime');
+  timeEl.addEventListener('mousedown', () => {
+    if (state.basic.departureTimeUnknown) {
+      state.basic.departureTimeUnknown = false;
+      state.basic.departureTime = '09:00';
+      renderStep1();
+      saveState();
+      setTimeout(() => { timeEl.focus(); timeEl.showPicker?.(); }, 30);
+    }
+  });
+  timeEl.addEventListener('input', () => {
+    state.basic.departureTime = timeEl.value;
+    timeEl.style.borderColor = timeEl.value ? '#2563eb' : '';
+    saveState();
+  });
+
+  // 미정 버튼
+  document.getElementById('undecidedTimeBtn').addEventListener('click', () => {
+    state.basic.departureTimeUnknown = !state.basic.departureTimeUnknown;
+    if (state.basic.departureTimeUnknown) state.basic.departureTime = '';
+    else state.basic.departureTime = '09:00';
+    renderStep1();
+    saveState();
+  });
+
+  // 장소 버튼
+  document.querySelectorAll('.loc-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const v = btn.dataset.loc;
+      state.basic.location = (state.basic.location === v) ? '' : v;
+      if (state.basic.location && state.basic.location !== '직접입력') state.basic.locationCustom = '';
+      renderStep1();
+      saveState();
+      maybeFetchWeather();
+    });
+  });
+}
+function renderStep1() {
+  const b = state.basic;
+  document.getElementById('f-requester').value = b.requester;
+  document.getElementById('f-program').value = b.program;
+  document.getElementById('f-firstAD').value = b.firstAD;
+  document.getElementById('f-startDate').value = b.startDate;
+  const endEl = document.getElementById('f-endDate');
+  endEl.value = b.endDate;
+  endEl.min = b.startDate;
+  endEl.setAttribute('min', b.startDate || '');
+
+  const timeEl = document.getElementById('f-departureTime');
+  const isUnknown = !!b.departureTimeUnknown;
+  const hasTime   = !isUnknown && !!b.departureTime;
+  timeEl.value    = isUnknown ? '' : (b.departureTime || '');
+  timeEl.readOnly = isUnknown;
+  timeEl.style.opacity     = isUnknown ? '0.35' : '1';
+  timeEl.style.cursor      = isUnknown ? 'pointer' : '';
+  timeEl.style.borderColor = hasTime ? '#2563eb' : '';
+  const undecidedBtn = document.getElementById('undecidedTimeBtn');
+  undecidedBtn.classList.toggle('selected', isUnknown);
+
+  document.getElementById('f-locationCustom').value = b.locationCustom;
+  const showCustom = b.location === '직접입력' || (b.location === '' && b.locationCustom !== '');
+  document.getElementById('f-locationCustom').style.display = showCustom ? 'block' : 'none';
+
+  document.querySelectorAll('.loc-btn').forEach(btn => {
+    btn.classList.toggle('selected', btn.dataset.loc === b.location);
+  });
+  renderWeather();
+}
+
+/* ---------------- 2단계 ---------------- */
+function bindStep2() {
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const v = btn.dataset.mode;
+      const wasNone = state.shootingMode === 'none';
+      state.shootingMode = v;
+      if (v === 'none') { state.cams = []; state.mainCamId = null; state.lenses = {}; state.tripods = {}; }
+      else if (wasNone) { /* 다시 카메라 선택 가능 */ }
+      if (state.shootingMode !== v) state.cams = [];
+      renderStep2();
+      saveState();
+    });
+  });
+  document.querySelectorAll('.cat-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const v = btn.dataset.cat;
+      const i = state.extraCategories.indexOf(v);
+      if (i >= 0) { state.extraCategories.splice(i, 1); state.extras[v] = []; }
+      else state.extraCategories.push(v);
+      renderStep2();
+      saveState();
+    });
+  });
+}
+function renderStep2() {
+  document.querySelectorAll('.mode-btn').forEach(btn => {
+    btn.classList.toggle('selected', btn.dataset.mode === state.shootingMode);
+  });
+  document.querySelectorAll('.cat-btn').forEach(btn => {
+    btn.classList.toggle('selected', state.extraCategories.includes(btn.dataset.cat));
+  });
+}
+
+/* ---------------- 3단계: 카메라 ---------------- */
+function renderStep3() {
+  const helper = document.getElementById('cam-helper');
+  const summary = document.getElementById('cam-summary');
+  const list = document.getElementById('cam-list');
+  const mode = state.shootingMode;
+
+  helper.textContent = ({
+    '1cam':     '메인 카메라 1대를 선택하세요.',
+    '2cam':     '메인 카메라를 먼저 고르고, 그 아래에서 서브 카메라를 추천 순으로 선택하세요.',
+    'multicam': '사용할 카메라 모델을 선택하고 모델별 수량을 입력하세요.',
+    'none':     '카메라 없음으로 진행됩니다.'
+  })[mode] || '';
+
+  summary.innerHTML = '';
+  summary.classList.add('hidden');
+  if (mode === '2cam' && state.mainCamId) {
+    const cam = EQUIP.cameras.find(c => c.id === state.mainCamId);
+    if (cam) {
+      summary.classList.remove('hidden');
+      summary.innerHTML = `
+        <div class="s-card flex items-center justify-between" style="background:#eff6ff;border:2px solid #bfdbfe;margin-bottom:12px;">
+          <div>
+            <div style="font-size:11px;font-weight:700;color:#2563eb;">메인 카메라</div>
+            <div style="font-size:15px;font-weight:800;color:#0f172a;margin-top:2px;">${cam.brand} ${cam.model}</div>
+          </div>
+          <button id="reselectMain" style="font-size:12px;font-weight:600;color:#2563eb;text-decoration:underline;">다시 선택</button>
+        </div>`;
+      document.getElementById('reselectMain').addEventListener('click', () => {
+        state.mainCamId = null;
+        state.cams = [];
+        state.lenses = {}; state.tripods = {};
+        renderStep3();
+        saveState();
+      });
+    }
+  }
+
+  const brandOrder = ['Sony', 'Canon', 'RED', '기타'];
+  let cams = [...EQUIP.cameras].sort((a,b) => {
+    const ba = brandOrder.indexOf(a.brand), bb = brandOrder.indexOf(b.brand);
+    if (ba !== bb) return ba - bb;
+    return a.grade - b.grade;
+  });
+
+  if (mode === '2cam' && state.mainCamId) {
+    const main = EQUIP.cameras.find(c => c.id === state.mainCamId);
+    cams.sort((a,b) => {
+      const ra = a.codec_family === main.codec_family ? -1 : 0;
+      const rb = b.codec_family === main.codec_family ? -1 : 0;
+      return ra - rb;
+    });
+  }
+
+  list.innerHTML = '';
+  let currentBrand = null;
+  let currentGrid = null;
+  cams.forEach(cam => {
+    if (cam.brand !== currentBrand) {
+      currentBrand = cam.brand;
+      const h = document.createElement('div');
+      h.className = 'sec-lbl';
+      h.style.cssText = 'margin-top:16px;margin-bottom:8px;';
+      h.textContent = cam.brand;
+      list.appendChild(h);
+      currentGrid = document.createElement('div');
+      currentGrid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px;';
+      list.appendChild(currentGrid);
+    }
+    // In 2cam sub-selection phase, "selected" means it is the chosen sub cam
+    const isSelected = (mode === '2cam' && state.mainCamId)
+      ? state.cams[1]?.id === cam.id
+      : state.cams.some(c => c.id === cam.id);
+    const isMain = state.mainCamId === cam.id;
+    const isRecommended = (mode === '2cam' && state.mainCamId)
+      ? cam.codec_family === EQUIP.cameras.find(c => c.id === state.mainCamId).codec_family
+      : false;
+
+    const btn = document.createElement('div');
+    btn.className = `item-card${isSelected ? ' sel' : ''}`;
+    btn.style.marginBottom = '0';
+    const fps4k = cam.fps_4k || cam.max_fps;
+    const camQty = state.cams.find(c => c.id === cam.id)?.qty || 1;
+    btn.innerHTML = `
+      <div>
+        <div style="font-size:13px;font-weight:700;color:#0f172a;line-height:1.3;">
+          ${cam.model}
+          ${isMain ? '<span class="badge-rec" style="background:#2563eb;">메인</span>' : ''}
+          ${isRecommended ? '<span class="badge-rec">추천</span>' : ''}
+        </div>
+        <div style="font-size:11px;color:#94a3b8;margin-top:4px;">${cam.max_resolution} · 4K ${fps4k}fps · ${cam.max_codec}</div>
+        ${isSelected ? `
+          <div style="display:flex;align-items:center;gap:6px;margin-top:8px;">
+            <button class="lens-qty-btn" data-delta="-1">−</button>
+            <span style="font-size:14px;font-weight:700;min-width:20px;text-align:center;">${camQty}</span>
+            <button class="lens-qty-btn" data-delta="1">+</button>
+          </div>` : ''}
+      </div>`;
+    btn.querySelectorAll('.lens-qty-btn').forEach(qtyBtn => {
+      const applyDelta = () => {
+        const c = state.cams.find(x => x.id === cam.id);
+        if (c) { c.qty = Math.max(1, (c.qty || 1) + parseInt(qtyBtn.dataset.delta)); saveState(); renderStep3(); }
+      };
+      // touchend + preventDefault: ghost click 차단 (모바일)
+      qtyBtn.addEventListener('touchend', (e) => { e.stopPropagation(); e.preventDefault(); applyDelta(); }, { passive: false });
+      // click: 데스크탑 (touchend의 preventDefault로 모바일에서는 발생 안 함)
+      qtyBtn.addEventListener('click', (e) => { e.stopPropagation(); applyDelta(); });
+    });
+    btn.addEventListener('click', () => handleCameraClick(cam));
+    currentGrid.appendChild(btn);
+  });
+}
+
+function handleCameraClick(cam) {
+  const mode = state.shootingMode;
+  if (mode === '1cam') {
+    const prevQty = state.cams.find(c => c.id === cam.id)?.qty || 1;
+    state.cams = [{ id: cam.id, qty: prevQty }];
+    state.mainCamId = cam.id;
+  }
+  else if (mode === '2cam') {
+    if (!state.mainCamId) {
+      state.mainCamId = cam.id;
+      state.cams = [{ id: cam.id, qty: 1 }];
+    } else {
+      // Sub-cam slot: allow same model as main — toggle by positional slot [1]
+      const subCam = state.cams[1];
+      if (subCam && subCam.id === cam.id) {
+        state.cams.splice(1, 1);
+      } else {
+        state.cams[1] = { id: cam.id, qty: 1 };
+      }
+    }
+  }
+  else if (mode === 'multicam') {
+    const i = state.cams.findIndex(c => c.id === cam.id);
+    if (i >= 0) state.cams.splice(i, 1);
+    else state.cams.push({ id: cam.id, qty: 1 });
+    state.mainCamId = state.cams[0]?.id || null;
+  }
+  // Clean up tripods for removed camera ids
+  if (!state.cams.find(c => c.id === cam.id)) {
+    delete state.tripods[cam.id];
+  }
+  // Clean up lenses for mounts no longer in use (preserve 'special')
+  const remainingMounts = new Set(
+    state.cams.map(c => EQUIP.cameras.find(x => x.id === c.id)?.mount).filter(Boolean)
+  );
+  Object.keys(state.lenses).forEach(key => {
+    if (key !== 'special' && !remainingMounts.has(key)) delete state.lenses[key];
+  });
+  renderStep3();
+  saveState();
+}
+
+/* ---------------- 4단계: 렌즈 ---------------- */
+function parseFocalStart(focalStr) {
+  return parseInt(focalStr) || 999;
+}
+
+function lensLabelHtml(l) {
+  const modelHtml = l.model.replace(
+    l.focal_length,
+    `<strong>${l.focal_length}</strong>`
+  );
+  return `${modelHtml} <span style="color:#94a3b8;">· ${l.aperture}</span>`;
+}
+
+function cameraLabelHtml(cam) {
+  return `${cam.brand} <strong>${cam.model}</strong>`;
+}
+
+function tripodLabelHtml(t, camModel) {
+  const brand = t.model.split(' ')[0];
+  const rest = t.model.slice(brand.length);
+  return `<strong>${brand}</strong>${rest} <span style="color:#94a3b8;">&lt;${camModel}&gt;</span>`;
+}
+
+function makeLensCard(l, isSel, qty, onToggle, onQtyChange) {
+  const filterStr = l.filter ? `Ø${l.filter}mm` : '';
+  // Highlight focal_length inline within the full model name
+  const modelHtml = l.model.replace(
+    l.focal_length,
+    `<span style="font-size:15px;font-weight:800;color:#0f172a;">${l.focal_length}</span>`
+  );
+  const item = document.createElement('div');
+  item.className = `item-card${isSel ? ' sel' : ''}`;
+  item.style.marginBottom = '0';
+  item.innerHTML = `
+    <div style="font-size:12px;color:#64748b;line-height:1.5;">${modelHtml}</div>
+    <div style="font-size:11px;color:#94a3b8;margin-top:3px;">${l.aperture}${filterStr ? ' · ' + filterStr : ''} · ${l.mount}</div>
+    ${isSel ? `
+      <div style="display:flex;align-items:center;gap:6px;margin-top:8px;">
+        <button class="lens-qty-btn" data-lid="${l.id}" data-delta="-1">−</button>
+        <span style="font-size:14px;font-weight:700;min-width:20px;text-align:center;">${qty}</span>
+        <button class="lens-qty-btn" data-lid="${l.id}" data-delta="1">+</button>
+      </div>
+    ` : ''}
+  `;
+  item.addEventListener('click', onToggle);
+  item.querySelectorAll('.lens-qty-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => { e.stopPropagation(); onQtyChange(btn.dataset.lid, parseInt(btn.dataset.delta)); });
+  });
+  return item;
+}
+
+function renderStep4() {
+  const list = document.getElementById('lens-list');
+  list.innerHTML = '';
+
+  if (state.cams.length === 0) {
+    list.innerHTML = '<p style="font-size:13px;color:#94a3b8;">선택된 카메라가 없습니다.</p>';
+    return;
+  }
+
+  // Group cameras by mount (deduplicate same-id cams)
+  const mountToCams = {};
+  const seenCamIds = new Set();
+  state.cams.forEach(c => {
+    const cam = EQUIP.cameras.find(x => x.id === c.id);
+    if (!cam || seenCamIds.has(cam.id)) return;
+    seenCamIds.add(cam.id);
+    (mountToCams[cam.mount] = mountToCams[cam.mount] || []).push(cam);
+  });
+
+  const mounts = Object.keys(mountToCams);
+  const multiMount = mounts.length > 1;
+
+  mounts.forEach(mount => {
+    const camsForMount = mountToCams[mount];
+    const all = EQUIP.lenses.filter(l => l.mount === mount);
+    const camLabel = camsForMount.map(c => `${c.brand} ${c.model}`).join(' · ');
+    const titleHtml = multiMount
+      ? `🔭 ${mount} 마운트 <span style="font-weight:400;color:#94a3b8;font-size:11px;">· ${camLabel}</span>`
+      : `🔭 호환 렌즈 <span style="font-weight:400;color:#94a3b8;font-size:11px;">· ${mount} 마운트</span>`;
+
+    const sec = document.createElement('div');
+    sec.style.marginBottom = '20px';
+    const titleEl = document.createElement('div');
+    titleEl.className = 'sec-lbl';
+    titleEl.innerHTML = titleHtml;
+    sec.appendChild(titleEl);
+
+    if (all.length === 0) {
+      const msg = document.createElement('div');
+      msg.style.cssText = 'font-size:13px;color:#94a3b8;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;padding:14px;';
+      msg.textContent = '호환 렌즈가 데이터에 없습니다. 7단계에서 직접 추가하세요.';
+      sec.appendChild(msg);
+      list.appendChild(sec);
+      return;
+    }
+    list.appendChild(sec);
+
+    const selected = state.lenses[mount] || [];
+    // Sort: wide → tele; split zoom vs prime
+    const zooms  = all.filter(l =>  l.focal_length.includes('-')).sort((a,b) => parseFocalStart(a.focal_length) - parseFocalStart(b.focal_length));
+    const primes = all.filter(l => !l.focal_length.includes('-')).sort((a,b) => parseFocalStart(a.focal_length) - parseFocalStart(b.focal_length));
+    const hasBoth = zooms.length > 0 && primes.length > 0;
+
+    const addGroup = (lenses, subLabel) => {
+      if (lenses.length === 0) return;
+      if (hasBoth) {
+        const sub = document.createElement('div');
+        sub.style.cssText = 'font-size:11px;font-weight:700;color:#94a3b8;letter-spacing:.5px;margin:10px 0 6px;padding-left:2px;';
+        sub.textContent = subLabel;
+        sec.appendChild(sub);
+      }
+      const grid = document.createElement('div');
+      grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px;';
+      sec.appendChild(grid);
+      lenses.forEach(l => {
+        const isSel = selected.includes(l.id);
+        const qty = (state.lensQty || {})[l.id] ?? 1;
+        const card = makeLensCard(l, isSel, qty,
+          () => {
+            const arr = state.lenses[mount] || [];
+            const i = arr.indexOf(l.id);
+            if (i >= 0) { arr.splice(i, 1); if (state.lensQty) delete state.lensQty[l.id]; }
+            else arr.push(l.id);
+            state.lenses[mount] = arr;
+            renderStep4(); saveState();
+          },
+          (lid, delta) => {
+            if (!state.lensQty) state.lensQty = {};
+            state.lensQty[lid] = Math.max(1, ((state.lensQty[lid] ?? 1) + delta));
+            renderStep4(); saveState();
+          }
+        );
+        grid.appendChild(card);
+      });
+    };
+
+    addGroup(zooms,  '줌 렌즈');
+    addGroup(primes, '단 렌즈');
+  });
+
+  // Special lenses section (always at bottom)
+  const specials = EQUIP.special_lenses || [];
+  if (specials.length > 0) {
+    const sec = document.createElement('div');
+    sec.style.marginBottom = '20px';
+    const titleEl = document.createElement('div');
+    titleEl.className = 'sec-lbl';
+    titleEl.innerHTML = '✨ 특수 렌즈 <span style="font-weight:400;color:#94a3b8;font-size:11px;">· 이노비전 · 틸트쉬프트 · 특수목적</span>';
+    sec.appendChild(titleEl);
+    const grid = document.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;';
+    sec.appendChild(grid);
+    list.appendChild(sec);
+    const selected = state.lenses['special'] || [];
+    specials.forEach(l => {
+      const isSel = selected.includes(l.id);
+      const item = document.createElement('div');
+      item.className = `item-card${isSel ? ' sel' : ''}`;
+      item.style.marginBottom = '0';
+      item.innerHTML = `<div style="font-size:13px;font-weight:700;color:#0f172a;line-height:1.4;">${l.name}</div>`;
+      item.addEventListener('click', () => {
+        const arr = state.lenses['special'] || [];
+        const i = arr.indexOf(l.id);
+        if (i >= 0) arr.splice(i, 1); else arr.push(l.id);
+        state.lenses['special'] = arr;
+        renderStep4(); saveState();
+      });
+      grid.appendChild(item);
+    });
+  }
+}
+
+/* ---------------- 5단계: 삼각대 ---------------- */
+function totalLoadForCamera(camId) {
+  const cam = EQUIP.cameras.find(c => c.id === camId);
+  if (!cam) return 0;
+  let w = cam.weight;
+  // Lenses are now stored by mount, not by cam id
+  (state.lenses[cam.mount] || []).forEach(lid => {
+    const l = EQUIP.lenses.find(x => x.id === lid);
+    if (l) w += l.weight;
+  });
+  w += 500;
+  return w;
+}
+function fmtKg(g) {
+  const v = g / 1000;
+  return (v % 1 === 0 ? v.toFixed(0) : v.toFixed(1)) + 'kg';
+}
+function renderStep5() {
+  const list = document.getElementById('tripod-list');
+  list.innerHTML = '';
+  // Deduplicate cameras by id for display
+  const seenIds = new Set();
+  state.cams.forEach(c => {
+    if (seenIds.has(c.id)) return;
+    seenIds.add(c.id);
+    const cam = EQUIP.cameras.find(x => x.id === c.id);
+    if (!cam) return;
+    const load = totalLoadForCamera(c.id);
+    const sorted = [...EQUIP.tripods].sort((a,b) => a.max_payload - b.max_payload);
+    // 1.5× safety margin: recommend a tripod rated for at least 1.5× the actual load
+    // (professional best practice: use head at ~65% of rated capacity for smooth pan/tilt)
+    const recommended = sorted.find(t => t.max_payload >= load * 1.5) || sorted[sorted.length - 1];
+    if (!state.tripods[c.id]) state.tripods[c.id] = recommended.id;
+
+    const sec = document.createElement('div');
+    sec.style.marginBottom = '20px';
+    sec.innerHTML = `
+      <div class="sec-lbl">🎯 ${cam.brand} ${cam.model}</div>
+      <p style="font-size:12px;color:#94a3b8;margin-bottom:10px;">예상 합산 무게 ≈ ${fmtKg(load)}</p>
+      <div data-cam="${c.id}" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"></div>
+    `;
+    list.appendChild(sec);
+    const inner = sec.querySelector(`[data-cam="${c.id}"]`);
+    EQUIP.tripods.forEach(t => {
+      const isSel = state.tripods[c.id] === t.id;
+      const isRec = recommended.id === t.id;
+      const tooLight = t.max_payload < load;
+      const minStr = t.min_payload ? fmtKg(t.min_payload) : '?';
+      const maxStr = fmtKg(t.max_payload);
+      const item = document.createElement('div');
+      item.className = `item-card${isSel ? ' sel' : ''}${tooLight ? ' dim' : ''}`;
+      item.style.marginBottom = '0';
+      item.innerHTML = `
+        <div style="font-size:13px;font-weight:700;color:#0f172a;line-height:1.3;">
+          ${t.model}
+          ${isRec ? '<span class="badge-rec">추천</span>' : ''}
+          ${tooLight ? '<span class="badge-rec" style="background:#dc2626;">하중부족</span>' : ''}
+        </div>
+        <div style="font-size:11px;color:#94a3b8;margin-top:4px;">페이로드 ${minStr} ~ ${maxStr}</div>
+      `;
+      item.addEventListener('click', () => {
+        state.tripods[c.id] = t.id;
+        renderStep5();
+        saveState();
+      });
+      inner.appendChild(item);
+    });
+  });
+  if (state.cams.length === 0) {
+    list.innerHTML = '<p style="font-size:13px;color:#94a3b8;">선택된 카메라가 없습니다.</p>';
+  }
+}
+
+/* ---------------- 6단계: 추가 장비 ---------------- */
+const CAT_LABEL = { audio: '🎤 음향 장비', lighting: '💡 조명 장비', drone: '🚁 드론 장비', grip: '🎬 그립 장비', switcher: '🎛️ 스위처' };
+function renderStep6() {
+  const list = document.getElementById('extras-list');
+  list.innerHTML = '';
+
+  const catsToShow = [...state.extraCategories];
+  const isMulticam = state.shootingMode === 'multicam';
+  if (isMulticam && !catsToShow.includes('switcher')) catsToShow.push('switcher');
+
+  catsToShow.forEach(cat => {
+    const items = EQUIP[cat] || [];
+    const sec = document.createElement('div');
+    sec.style.marginBottom = '20px';
+    const autoLabel = (cat === 'switcher' && isMulticam)
+      ? ' <span style="font-size:11px;font-weight:500;color:#2563eb;margin-left:4px;">멀티캠 자동 추가</span>'
+      : '';
+    sec.innerHTML = `
+      <div class="sec-lbl">${CAT_LABEL[cat]}${autoLabel}</div>
+      <div data-cat="${cat}" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"></div>
+    `;
+    list.appendChild(sec);
+    const inner = sec.querySelector(`[data-cat="${cat}"]`);
+    items.forEach(item => {
+      const isSel = (state.extras[cat] || []).includes(item.id);
+      const el = document.createElement('div');
+      el.className = `item-card${isSel ? ' sel' : ''}`;
+      el.style.marginBottom = '0';
+      const droneSpec = (cat === 'drone' && item.max_resolution)
+        ? `<div style="font-size:11px;color:#94a3b8;margin-top:4px;">${item.max_resolution} · 4K ${item.fps_4k}fps · ${item.max_codec} · ${item.weight}g</div>`
+        : '';
+      el.innerHTML = `<div style="font-size:13px;font-weight:600;color:#0f172a;line-height:1.4;">${item.name}</div>${droneSpec}`;
+      el.addEventListener('click', () => {
+        if (!state.extras[cat]) state.extras[cat] = [];
+        const arr = state.extras[cat];
+        const i = arr.indexOf(item.id);
+        if (i >= 0) arr.splice(i, 1); else arr.push(item.id);
+        renderStep6();
+        saveState();
+      });
+      inner.appendChild(el);
+    });
+  });
+
+  if (catsToShow.length === 0) {
+    list.innerHTML = '<p style="font-size:13px;color:#94a3b8;">2단계에서 선택된 추가 장비 카테고리가 없습니다.</p>';
+  }
+}
+
+/* ---------------- 7단계: 수량 조정 ---------------- */
+const ESSENTIAL_ITEMS = [
+  { key: 'essential:whiteboard',  label: '화이트판' },
+  { key: 'essential:lensbag',     label: '렌즈가방' },
+  { key: 'essential:lenscleaner', label: '렌즈클리너' },
+  { key: 'essential:earphone',    label: '이어폰' },
+];
+
+const GROUP_COLORS = {
+  '카메라':       { bg: '#eff6ff', hd: '#dbeafe', tc: '#1d4ed8' },
+  '렌즈':         { bg: '#f0fdfa', hd: '#ccfbf1', tc: '#0f766e' },
+  '삼각대':       { bg: '#fff1f2', hd: '#ffe4e6', tc: '#be123c' },
+  '🎤 음향 장비': { bg: '#f0fdf4', hd: '#dcfce7', tc: '#15803d' },
+  '💡 조명 장비': { bg: '#fefce8', hd: '#fef9c3', tc: '#a16207' },
+  '🚁 드론 장비': { bg: '#f0f9ff', hd: '#e0f2fe', tc: '#0369a1' },
+  '🎬 그립 장비': { bg: '#fdf4ff', hd: '#f3e8ff', tc: '#7e22ce' },
+  '🎛️ 스위처':   { bg: '#f5f3ff', hd: '#ede9fe', tc: '#6d28d9' },
+  '기본 필수':    { bg: '#fff7ed', hd: '#ffedd5', tc: '#c2410c' },
+  '직접 추가':    { bg: '#f8fafc', hd: '#f1f5f9', tc: '#475569' },
+};
+
+function buildAllItems() {
+  const items = [];
+
+  // Deduplicate cameras by id (same-model 2cam → qty 2)
+  const camMap = {};
+  state.cams.forEach(c => {
+    if (!camMap[c.id]) camMap[c.id] = { id: c.id, qty: 0 };
+    camMap[c.id].qty += (c.qty || 1);
+  });
+
+  // Camera group: body, battery, memory (tripods handled separately below)
+  Object.values(camMap).forEach(c => {
+    const cam = EQUIP.cameras.find(x => x.id === c.id); if (!cam) return;
+    items.push({ key: `cam:${cam.id}`, label: cameraLabelHtml(cam), qty: c.qty, group: '카메라' });
+    cam.battery.forEach((bm, i) => {
+      items.push({ key: `bat:${cam.id}:${i}`, label: `└ 배터리: ${bm}`, qty: cam.battery_qty * c.qty, group: '카메라' });
+    });
+    cam.memory.forEach((m, i) => {
+      items.push({ key: `mem:${cam.id}:${i}`, label: `└ 메모리: ${m}`, qty: cam.memory_qty * c.qty, group: '카메라' });
+    });
+  });
+
+  // Tripod group: separate from cameras, with camera model tag appended
+  Object.values(camMap).forEach(c => {
+    const cam = EQUIP.cameras.find(x => x.id === c.id); if (!cam) return;
+    const tid = state.tripods[cam.id];
+    if (tid) {
+      const t = EQUIP.tripods.find(x => x.id === tid);
+      if (t) items.push({ key: `trp:${cam.id}`, label: tripodLabelHtml(t, cam.model), qty: c.qty, group: '삼각대' });
+    }
+  });
+
+  // Lens group: all selected lenses independent of camera assignment
+  const processedMounts = new Set();
+  Object.values(camMap).forEach(c => {
+    const cam = EQUIP.cameras.find(x => x.id === c.id); if (!cam) return;
+    if (!processedMounts.has(cam.mount)) {
+      processedMounts.add(cam.mount);
+      (state.lenses[cam.mount] || []).forEach(lid => {
+        const l = EQUIP.lenses.find(x => x.id === lid);
+        if (l) items.push({ key: `lens:${cam.mount}:${lid}`, label: lensLabelHtml(l), qty: (state.lensQty || {})[lid] ?? 1, group: '렌즈' });
+      });
+    }
+  });
+  // Special lenses also in '렌즈' group
+  (state.lenses['special'] || []).forEach(lid => {
+    const l = (EQUIP.special_lenses || []).find(x => x.id === lid);
+    if (l) items.push({ key: `lens:special:${lid}`, label: l.name, qty: 1, group: '렌즈' });
+  });
+
+  const extraCats = ['audio','lighting','drone','grip'];
+  if (state.shootingMode === 'multicam') extraCats.push('switcher');
+  extraCats.forEach(cat => {
+    (state.extras[cat] || []).forEach(id => {
+      const it = (EQUIP[cat] || []).find(x => x.id === id);
+      if (!it) return;
+      items.push({ key: `${cat}:${id}`, label: it.name, qty: 1, group: CAT_LABEL[cat] });
+      if (cat === 'drone') {
+        (it.battery || []).forEach((bm, i) => {
+          items.push({ key: `bat:${id}:${i}`, label: `└ 배터리: ${bm}`, qty: it.battery_qty || 1, group: CAT_LABEL[cat] });
+        });
+        (it.memory || []).forEach((m, i) => {
+          items.push({ key: `mem:${id}:${i}`, label: `└ 메모리: ${m}`, qty: it.memory_qty || 1, group: CAT_LABEL[cat] });
+        });
+      }
+    });
+  });
+
+  ESSENTIAL_ITEMS.forEach(e => items.push({ key: e.key, label: e.label, qty: 1, group: '기본 필수' }));
+
+  const out = items
+    .filter(i => !state.removed.includes(i.key))
+    .map(i => ({ ...i, qty: state.qtyOverride[i.key] ?? i.qty }));
+
+  state.manual.forEach((m, idx) => {
+    out.push({ key: `manual:${idx}`, label: m.name, qty: m.qty, manual: true, manualIdx: idx, group: '직접 추가' });
+  });
+
+  // 외부임차 분리: key별로 내부 행 + 외부 행으로 분기
+  const erMap = state.externalRental || {};
+  // 부모 아이템 qty 조회용 맵 (악세서리 비율 계산에 필요)
+  const itemByKey = {};
+  out.forEach(i => { itemByKey[i.key] = i; });
+
+  const splitOut = [];
+  out.forEach(it => {
+    // bat:/mem: 악세서리는 부모(카메라/드론)의 분리 비율을 따름
+    const isBatMem = it.key.startsWith('bat:') || it.key.startsWith('mem:');
+    if (isBatMem) {
+      const parentId = it.key.split(':')[1]; // 'bat:sony_fx9:0' → 'sony_fx9'
+      const parentKey = (erMap[`cam:${parentId}`] > 0) ? `cam:${parentId}`
+                      : (erMap[`drone:${parentId}`] > 0) ? `drone:${parentId}` : null;
+      if (parentKey) {
+        const parentExtQty  = erMap[parentKey];
+        const parentTotalQty = (itemByKey[parentKey] || {}).qty || 1;
+        const accExtQty = Math.round(it.qty * parentExtQty / parentTotalQty);
+        const accIntQty = it.qty - accExtQty;
+        if (accIntQty > 0) splitOut.push({ ...it, qty: accIntQty });
+        if (accExtQty > 0) splitOut.push({ ...it, key: it.key + ':ext', origKey: it.key, qty: accExtQty, external: true, parentSplit: true });
+        return;
+      }
+    }
+    // 일반 아이템 분리
+    const extQty = erMap[it.key];
+    if (extQty > 0) {
+      const intQty = it.qty - extQty;
+      if (intQty > 0) splitOut.push({ ...it, qty: intQty });
+      splitOut.push({ ...it, key: it.key + ':ext', origKey: it.key, qty: Math.min(extQty, it.qty), external: true });
+    } else {
+      splitOut.push(it);
+    }
+  });
+  return splitOut;
+}
+
+function renderStep7() {
+  const list = document.getElementById('qty-list');
+  list.innerHTML = '';
+  const items = buildAllItems();
+  if (items.length === 0) {
+    list.innerHTML = '<p style="font-size:13px;color:#94a3b8;">선택된 항목이 없습니다.</p>';
+    return;
+  }
+
+  let currentGroup = null;
+  items.forEach(it => {
+    const col = GROUP_COLORS[it.group] || { bg: '#f8fafc', hd: '#f1f5f9', tc: '#475569' };
+
+    if (it.group !== currentGroup) {
+      currentGroup = it.group;
+      const hdr = document.createElement('div');
+      hdr.style.cssText = `background:${col.hd};border-radius:10px;padding:6px 12px;margin:10px 0 4px;`;
+      hdr.innerHTML = `<span style="font-size:12px;font-weight:700;color:${col.tc};">${it.group}</span>`;
+      list.appendChild(hdr);
+    }
+
+    const isExternal  = it.external === true;
+    const isParentSplit = !!it.parentSplit; // 부모 분리에 의해 자동 생성된 외부 악세서리
+    const externalBadge = isExternal
+      ? '<span style="font-size:10px;font-weight:600;background:#fff7ed;color:#ea580c;border:1px solid #fed7aa;border-radius:4px;padding:1px 5px;margin-left:6px;flex-shrink:0;">외부임차</span>'
+      : '';
+
+    const row = document.createElement('div');
+    row.className = 'qty-row';
+    row.style.background = isExternal ? '#fff7ed' : col.bg;
+    row.style.borderColor = isExternal ? '#fed7aa' : col.hd;
+    row.style.userSelect = 'none';
+    row.style.webkitUserSelect = 'none';
+
+    // 자동 분리된 외부 악세서리: 읽기 전용(수량 조정·삭제 불가)
+    if (isParentSplit) {
+      row.innerHTML = `
+        <div style="flex:1;font-size:13px;color:#334155;line-height:1.4;display:flex;align-items:center;flex-wrap:wrap;">${it.label}${externalBadge}</div>
+        <span style="font-size:13px;font-weight:600;color:#ea580c;padding:0 8px;">×${it.qty}</span>
+      `;
+      list.appendChild(row);
+      return;
+    }
+
+    row.innerHTML = `
+      <div style="flex:1;font-size:13px;color:#334155;line-height:1.4;display:flex;align-items:center;flex-wrap:wrap;">${it.label}${externalBadge}</div>
+      <button class="qty-btn qty-minus">−</button>
+      <input type="number" min="0" value="${it.qty}" class="qty-input" />
+      <button class="qty-btn qty-plus">+</button>
+      <button class="qty-del">×</button>
+    `;
+    const input = row.querySelector('.qty-input');
+    row.querySelector('.qty-minus').addEventListener('click', () => { input.value = Math.max(0, +input.value - 1); commit(); });
+    row.querySelector('.qty-plus').addEventListener('click',  () => { input.value = +input.value + 1; commit(); });
+    input.addEventListener('change', commit);
+    row.querySelector('.qty-del').addEventListener('click', () => {
+      if (isExternal) {
+        delete state.externalRental[it.origKey];
+      } else if (it.manual) {
+        state.manual.splice(it.manualIdx, 1);
+      } else {
+        delete state.externalRental[it.key];
+        state.removed.push(it.key);
+      }
+      renderStep7(); saveState();
+    });
+    function commit() {
+      const v = Math.max(0, parseInt(input.value) || 0);
+      if (isExternal) {
+        state.externalRental[it.origKey] = v;
+      } else if (it.manual) {
+        state.manual[it.manualIdx].qty = v;
+      } else {
+        const extQty = (state.externalRental || {})[it.key] || 0;
+        state.qtyOverride[it.key] = extQty > 0 ? v + extQty : v;
+      }
+      saveState();
+    }
+
+    // 롱프레스 — 외부임차 바텀시트
+    let pressTimer = null;
+    let pressX = 0, pressY = 0;
+    const startPress = (e) => {
+      if (e.touches) { pressX = e.touches[0].clientX; pressY = e.touches[0].clientY; }
+      pressTimer = setTimeout(() => showRentalMenu(it), 550);
+    };
+    const cancelPress = () => clearTimeout(pressTimer);
+    const movePress = (e) => {
+      // 10px 이상 이동 시에만 취소 — 손가락 미세 떨림 허용
+      const dx = e.touches[0].clientX - pressX, dy = e.touches[0].clientY - pressY;
+      if (Math.abs(dx) > 10 || Math.abs(dy) > 10) cancelPress();
+    };
+    row.addEventListener('touchstart', startPress, { passive: true });
+    row.addEventListener('touchend',   cancelPress);
+    row.addEventListener('touchmove',  movePress,  { passive: true });
+    row.addEventListener('mousedown',  e => { if (e.button === 0) startPress(e); });
+    row.addEventListener('mouseup',    cancelPress);
+    row.addEventListener('mouseleave', cancelPress);
+    row.addEventListener('contextmenu', e => e.preventDefault());
+
+    list.appendChild(row);
+  });
+}
+function showRentalMenu(it) {
+  document.getElementById('rental-overlay')?.remove();
+  document.getElementById('rental-menu')?.remove();
+
+  const erMap = state.externalRental || {};
+  const origKey = it.external ? it.origKey : it.key;
+  const isSplit = it.external || !!erMap[it.key];
+  // 전체 수량: 내부 + 외부
+  const totalQty = it.external ? it.qty + (/* internal */ 0) : it.qty + (erMap[it.key] || 0);
+  // 롱프레스된 항목의 전체 수량 재계산
+  const fullQty = it.external
+    ? (it.qty + (/* 내부row qty는 접근 불가 — total을 qtyOverride로 추정 */ 0))
+    : it.qty + (erMap[it.key] || 0);
+
+  const overlay = document.createElement('div');
+  overlay.id = 'rental-overlay';
+  overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:998;';
+
+  const menu = document.createElement('div');
+  menu.id = 'rental-menu';
+  menu.style.cssText = 'position:fixed;bottom:0;left:0;right:0;background:white;border-radius:20px 20px 0 0;padding:16px 16px 32px;z-index:999;';
+
+  if (isSplit) {
+    menu.innerHTML = `
+      <div style="width:36px;height:4px;background:#e2e8f0;border-radius:2px;margin:0 auto 16px;"></div>
+      <div style="font-size:14px;font-weight:700;color:#111827;text-align:center;margin-bottom:4px;">외부임차 분리 해제</div>
+      <div style="font-size:12px;color:#9ca3af;text-align:center;margin-bottom:20px;">수량을 합산하여 내부 장비로 되돌립니다</div>
+      <button id="rental-merge" style="display:block;width:100%;padding:14px;background:#fef2f2;border-radius:12px;font-size:15px;font-weight:700;color:#dc2626;">분리 해제</button>
+      <button id="rental-cancel" style="display:block;width:100%;padding:14px;margin-top:8px;text-align:center;font-size:14px;color:#6b7280;">취소</button>`;
+  } else {
+    const maxVal = it.qty;
+    menu.innerHTML = `
+      <div style="width:36px;height:4px;background:#e2e8f0;border-radius:2px;margin:0 auto 16px;"></div>
+      <div style="font-size:14px;font-weight:700;color:#111827;text-align:center;margin-bottom:4px;">외부임차 분리</div>
+      <div style="font-size:12px;color:#9ca3af;text-align:center;margin-bottom:20px;">전체 ${it.qty}개 중 외부임차 수량을 지정하세요</div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:20px;margin-bottom:24px;">
+        <button id="rent-minus" style="width:48px;height:48px;border-radius:50%;background:#f1f5f9;font-size:24px;font-weight:700;color:#374151;">−</button>
+        <span id="rent-val" style="font-size:32px;font-weight:800;color:#ea580c;min-width:52px;text-align:center;">1</span>
+        <button id="rent-plus"  style="width:48px;height:48px;border-radius:50%;background:#f1f5f9;font-size:24px;font-weight:700;color:#374151;">+</button>
+      </div>
+      <button id="rental-confirm" style="display:block;width:100%;padding:14px;background:#fff7ed;border-radius:12px;font-size:15px;font-weight:700;color:#ea580c;">🔖 분리하기</button>
+      <button id="rental-cancel" style="display:block;width:100%;padding:14px;margin-top:8px;text-align:center;font-size:14px;color:#6b7280;">취소</button>`;
+  }
+
+  document.body.appendChild(overlay);
+  document.body.appendChild(menu);
+
+  const close = () => { overlay.remove(); menu.remove(); };
+  overlay.addEventListener('click', close);
+  document.getElementById('rental-cancel').addEventListener('click', close);
+
+  if (isSplit) {
+    document.getElementById('rental-merge').addEventListener('click', () => {
+      delete state.externalRental[origKey];
+      saveState(); renderStep7(); close();
+    });
+  } else {
+    let val = 1;
+    const valEl = document.getElementById('rent-val');
+    document.getElementById('rent-minus').addEventListener('click', () => { val = Math.max(1, val - 1); valEl.textContent = val; });
+    document.getElementById('rent-plus').addEventListener('click',  () => { val = Math.min(it.qty, val + 1); valEl.textContent = val; });
+    document.getElementById('rental-confirm').addEventListener('click', () => {
+      if (!state.externalRental) state.externalRental = {};
+      state.externalRental[it.key] = val;
+      saveState(); renderStep7(); close();
+    });
+  }
+}
+
+function bindManualAdd() {
+  document.getElementById('manual-add').addEventListener('click', () => {
+    const name = document.getElementById('manual-name').value.trim();
+    const qty = Math.max(1, parseInt(document.getElementById('manual-qty').value) || 1);
+    if (!name) { toast('장비명을 입력하세요.'); return; }
+    state.manual.push({ name, qty });
+    document.getElementById('manual-name').value = '';
+    document.getElementById('manual-qty').value = '1';
+    renderStep7();
+    saveState();
+  });
+}
+
+/* ---------------- 8단계: 카메라 설정값 + 메모 ---------------- */
+function bindStep8() {
+  const el = document.getElementById('f-memo');
+  el.addEventListener('input', () => { state.memo = el.value; saveState(); });
+}
+function renderStep8() {
+  document.getElementById('f-memo').value = state.memo;
+  renderCamSettings();
+}
+
+function renderCamSettings() {
+  const list = document.getElementById('cam-settings');
+  if (!list) return;
+  list.innerHTML = '';
+  if (state.cams.length === 0) {
+    list.innerHTML = '<p style="font-size:12px;color:#94a3b8;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:12px;padding:14px;">선택된 카메라가 없어 설정값 입력은 생략됩니다.</p>';
+    return;
+  }
+  state.cams.forEach(c => {
+    const cam = EQUIP.cameras.find(x => x.id === c.id); if (!cam) return;
+    const logOpts   = SETTINGS_OPTIONS.log[cam.brand]   || SETTINGS_OPTIONS.log['기타'];
+    const codecOpts = SETTINGS_OPTIONS.codec[cam.brand] || SETTINGS_OPTIONS.codec['기타'];
+
+    // 미설정 항목에만 기본값 적용
+    if (!state.camSettings[c.id]) state.camSettings[c.id] = {};
+    const s = state.camSettings[c.id];
+    if (!s.resolution) s.resolution = 'UHD';
+    if (!s.fps)        s.fps        = '29.97';
+    if (!s.log)        s.log        = logOpts.includes('rec709') ? 'rec709' : logOpts[0];
+    if (!s.codec)      s.codec      = codecOpts[0];
+    saveState();
+
+    const sec = document.createElement('div');
+    sec.className = 's-card';
+    sec.innerHTML = `
+      <div style="font-size:14px;font-weight:700;color:#0f172a;margin-bottom:12px;">📷 ${cam.brand} ${cam.model}</div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label style="font-size:11px;font-weight:600;color:#94a3b8;display:block;margin-bottom:4px;">해상도</label>
+          <select data-set="resolution" data-cam="${cam.id}" class="cam-set-sel f-select">
+            ${SETTINGS_OPTIONS.resolution.map(r => `<option ${s.resolution===r?'selected':''}>${r}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label style="font-size:11px;font-weight:600;color:#94a3b8;display:block;margin-bottom:4px;">프레임 (fps)</label>
+          <select data-set="fps" data-cam="${cam.id}" class="cam-set-sel f-select">
+            ${SETTINGS_OPTIONS.fps.map(r => `<option ${s.fps===r?'selected':''}>${r}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label style="font-size:11px;font-weight:600;color:#94a3b8;display:block;margin-bottom:4px;">로그 촬영</label>
+          <select data-set="log" data-cam="${cam.id}" class="cam-set-sel f-select">
+            ${logOpts.map(r => `<option ${s.log===r?'selected':''}>${r}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label style="font-size:11px;font-weight:600;color:#94a3b8;display:block;margin-bottom:4px;">녹화 코덱</label>
+          <select data-set="codec" data-cam="${cam.id}" class="cam-set-sel f-select">
+            ${codecOpts.map(r => `<option ${s.codec===r?'selected':''}>${r}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+    `;
+    list.appendChild(sec);
+  });
+  list.querySelectorAll('.cam-set-sel').forEach(sel => {
+    sel.addEventListener('change', () => {
+      const cid = sel.dataset.cam, key = sel.dataset.set;
+      state.camSettings[cid] = state.camSettings[cid] || {};
+      state.camSettings[cid][key] = sel.value;
+      saveState();
+    });
+  });
+}
+
+/* ---------------- 9단계: 미리보기 ---------------- */
+function renderStep9() {
+  const b = state.basic;
+  const items = buildAllItems();
+  const grouped = {};
+  items.forEach(i => { (grouped[i.group] ||= []).push(i); });
+  const locStr = (b.location && b.location !== '직접입력') ? b.location : (b.locationCustom || '');
+
+  const today = new Date().toLocaleDateString('ko-KR');
+  const weatherStr = state.weather && state.weather.length
+    ? state.weather.map(w => {
+        const [,m,d] = w.date.split('-');
+        return `${m}.${d} ${w.icon} ${w.desc} ${w.tempMin}°/${w.tempMax}°`;
+      }).join('<br>')
+    : '';
+
+  const wName    = b.firstAD ? (b.firstAD.length > 1 ? b.firstAD.slice(1) : b.firstAD) : '';
+  const wProgram = b.program.length > 8 ? b.program.slice(0, 8) : b.program;
+  const fmtMD    = d => d ? d.slice(5).replace('-', '/') : '';
+  const wDate    = (b.startDate || b.endDate) ? `${fmtMD(b.startDate)} ~ ${fmtMD(b.endDate)}` : '';
+  const stripEmoji = s => s.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}]/gu, '').trim();
+
+  const periodStr = `${fmtWeatherDate(b.startDate||'', null)}${b.endDate && b.endDate !== b.startDate ? ' ~ ' + fmtWeatherDate(b.endDate, b.startDate||null) : ''}`;
+  const timeStr   = b.departureTimeUnknown ? '미정' : (b.departureTime || '—');
+
+  // 공통: 카메라 설정값 데이터
+  const camSettingRows = state.cams.map(c => {
+    const cam = EQUIP.cameras.find(x => x.id === c.id); if (!cam) return null;
+    const s = state.camSettings[c.id] || {};
+    const parts = [
+      s.resolution,
+      s.fps ? (s.fps + 'fps') : '',
+      s.log && s.log !== '없음' ? `Log: ${s.log}` : (s.log === '없음' ? 'Log 없음' : ''),
+      s.codec
+    ].filter(Boolean);
+    if (!parts.length) return null;
+    return { label: `${esc(cam.brand)} ${esc(cam.model)}`, value: parts.join(' / ') };
+  }).filter(Boolean);
+
+  /* ── 모바일 미리보기 레이아웃 (2열) ── */
+  const card = (title, body) =>
+    `<div style="background:white;border-radius:8px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06);margin-bottom:8px;">
+      <div style="background:#f3f4f6;padding:5px 10px;font-size:11px;font-weight:700;color:#374151;letter-spacing:.02em;">${title}</div>
+      ${body}
+    </div>`;
+
+  const infoRows = [
+    ['촬영감독', esc(b.requester) || '—'],
+    b.firstAD ? ['담당 퍼스트', esc(b.firstAD)] : null,
+    ['촬영 기간', periodStr || '—'],
+    ['출발 시간', timeStr],
+    ['촬영 장소', esc(locStr) || '—'],
+  ].filter(Boolean).map(([label, val], i) =>
+    `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:6px 10px;${i ? 'border-top:1px solid #f3f4f6;' : ''}">
+      <span style="font-size:11px;color:#9ca3af;flex-shrink:0;">${label}</span>
+      <span style="font-size:12px;font-weight:600;color:#111827;text-align:right;">${val}</span>
+    </div>`
+  ).join('');
+
+  const MAIN_GROUPS = ['카메라', '삼각대', '렌즈'];
+  const makeGroupCard = ([group, arr]) => {
+    const label = stripEmoji(group);
+    const rows = arr.map((it, i) => {
+      const isSub = it.key.startsWith('bat:') || it.key.startsWith('mem:');
+      const rawLabel = it.label.replace(/^└\s*/, '');
+      const isExt = it.external === true;
+      const extBadge = isExt ? '<span style="font-size:9px;font-weight:600;background:#fff7ed;color:#ea580c;border:1px solid #fed7aa;border-radius:3px;padding:0 3px;margin-left:4px;vertical-align:middle;">외부</span>' : '';
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 10px;${i ? 'border-top:1px solid #f3f4f6;' : ''}${isSub ? 'padding-left:18px;' : ''}${isExt ? 'background:#fff7ed;' : ''}">
+        <span style="font-size:${isSub ? '11px' : '12px'};color:${isSub ? '#9ca3af' : '#111827'};line-height:1.4;">${isSub ? '└ ' : ''}${rawLabel}${extBadge}</span>
+        <span style="font-size:12px;font-weight:600;color:#374151;flex-shrink:0;margin-left:6px;">×${it.qty}</span>
+      </div>`;
+    }).join('');
+    return card(label, rows);
+  };
+
+  const mainGroupCards  = MAIN_GROUPS.filter(g => grouped[g]).map(g => makeGroupCard([g, grouped[g]])).join('');
+  const otherGroupCards = Object.entries(grouped).filter(([g]) => !MAIN_GROUPS.includes(g)).map(makeGroupCard).join('');
+
+  const mobileCamSettings = camSettingRows.length
+    ? card('카메라 설정값',
+        camSettingRows.map((r, i) =>
+          `<div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:6px 10px;${i ? 'border-top:1px solid #f3f4f6;' : ''}">
+            <span style="font-size:12px;font-weight:600;color:#111827;flex-shrink:0;">${r.label}</span>
+            <span style="font-size:11px;color:#6b7280;text-align:right;">${r.value}</span>
+          </div>`
+        ).join('')
+      )
+    : '';
+
+  const mobileMemo = state.memo
+    ? card('메모', `<div style="padding:8px 10px;font-size:12px;color:#374151;white-space:pre-wrap;line-height:1.6;">${esc(state.memo)}</div>`)
+    : '';
+
+  const mobileWeather = state.weather && state.weather.length
+    ? card(`📅 ${state.weatherLocationName ? esc(state.weatherLocationName) + ' ' : ''}날씨`,
+        state.weather.map((w, i) => {
+          const [,m,d] = w.date.split('-');
+          return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;${i ? 'border-top:1px solid #f3f4f6;' : ''}">
+            <span style="font-size:12px;color:#1e3a8a;">${m}.${d} ${w.icon} ${w.desc}</span>
+            <span style="font-size:12px;font-weight:600;color:#1e3a8a;flex-shrink:0;">${w.tempMin}° / ${w.tempMax}°</span>
+          </div>`;
+        }).join('')
+      )
+    : '';
+
+  document.getElementById('preview-area').innerHTML = `
+    <div style="font-size:13px;line-height:1.5;padding-bottom:8px;">
+
+      <!-- 헤더 -->
+      <div style="padding-bottom:8px;border-bottom:2.5px solid #111827;margin-bottom:10px;">
+        <div style="font-size:17px;font-weight:800;color:#111827;letter-spacing:-0.02em;">장비 반출 의뢰서</div>
+        ${b.program ? `<div style="font-size:12px;color:#4b5563;margin-top:1px;">${esc(b.program)}</div>` : ''}
+      </div>
+
+      <!-- 상단: 카메라·삼각대·렌즈 / 기타 장비 -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:start;margin-bottom:8px;">
+        <div>${mainGroupCards}</div>
+        <div>${otherGroupCards}</div>
+      </div>
+
+      <!-- 중단: 카메라설정 · 메모 -->
+      ${(mobileCamSettings || mobileMemo) ? `<hr style="border:none;border-top:1px solid #e5e7eb;margin:4px 0 10px;">` : ''}
+      ${mobileCamSettings}
+      ${mobileMemo}
+
+      <!-- 하단: 기본정보 · 날씨 -->
+      <div style="display:grid;grid-template-columns:${mobileWeather ? '1fr 1fr' : '1fr'};gap:8px;align-items:start;">
+        <div>${card('기본 정보', infoRows)}</div>
+        ${mobileWeather ? `<div>${mobileWeather}</div>` : ''}
+      </div>
+
+    </div>`;
+
+  /* ── A4 출력용 레이아웃 (#preview-doc, 숨김 컨테이너에 주입) ── */
+  function makeGroupRows(group, arr) {
+    const label = stripEmoji(group);
+    const hdr = `<tr class="preview-group-hdr"><td colspan="3">${label}</td></tr>`;
+    const rows = arr.map(it => {
+      const isSub = it.key.startsWith('bat:') || it.key.startsWith('mem:');
+      const isBat = it.key.startsWith('bat:');
+      const rawLabel = it.label.replace(/^└\s*/, '');
+      const isExt = it.external === true;
+      const extMark = isExt ? ' <span style="font-size:9px;border:1px solid #ea580c;color:#ea580c;border-radius:2px;padding:0 3px;vertical-align:middle;">외부임차</span>' : '';
+      const cellContent = isBat
+        ? `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span>${rawLabel}${extMark}</span>
+            <span style="font-size:10px;white-space:nowrap;color:#374151;flex-shrink:0;">
+              <span style="display:inline-block;width:10px;height:10px;border:1.5px solid #374151;vertical-align:middle;margin-right:2px;"></span>충전중
+            </span>
+           </div>`
+        : `${rawLabel}${extMark}`;
+      return `<tr${isSub ? ' class="preview-sub"' : ''}${isExt ? ' style="background:#fff7ed;"' : ''}>
+        <td style="font-size:${isSub ? '11px' : '14px'};">${cellContent}</td>
+        <td class="text-center" style="width:36px;">${it.qty}</td>
+        <td class="text-center" style="width:36px;"><span style="display:inline-block;width:14px;height:14px;border:1.5px solid #374151;"></span></td>
+      </tr>`;
+    }).join('');
+    return hdr + rows;
+  }
+
+  const LEFT_GROUPS = ['카메라', '삼각대', '렌즈'];
+  const leftRows  = LEFT_GROUPS.filter(g => grouped[g]).map(g => makeGroupRows(g, grouped[g])).join('');
+  const rightRows = Object.entries(grouped).filter(([g]) => !LEFT_GROUPS.includes(g)).map(([g, arr]) => makeGroupRows(g, arr)).join('');
+  const makeTable = rows => `
+    <table class="preview-table" style="width:100%;table-layout:fixed;">
+      <thead><tr>
+        <th>품목</th><th style="width:36px;">수량</th><th style="width:36px;">반출</th>
+      </tr></thead>
+      <tbody>${rows || '<tr><td colspan="3" style="text-align:center;color:#9ca3af;padding:10px;">—</td></tr>'}</tbody>
+    </table>`;
+
+  const printCamSettingsHTML = camSettingRows.length
+    ? `<table class="preview-table w-full" style="margin-bottom:8px;">
+         <thead><tr><th style="width:140px;">카메라</th><th>이번 촬영 설정값</th></tr></thead>
+         <tbody>${camSettingRows.map(r => `<tr><td>${r.label}</td><td>${r.value}</td></tr>`).join('')}</tbody>
+       </table>`
+    : '';
+
+  const cardContent = `
+    <div style="font-size:13px;font-weight:800;color:#111;line-height:1.3;word-break:keep-all;">${esc(b.firstAD || wName)} / ${esc(b.program || wProgram)}</div>
+    <div style="font-size:11px;color:#374151;margin-top:4px;">${esc(b.requester || '')}${b.requester && wDate ? ' _ ' : ''}${wDate}</div>`;
+  const cardBorderR    = `style="flex:1;border-right:1.5px dashed #666;padding:10px 8px;text-align:center;"`;
+  const cardBorderNone = `style="flex:1;padding:10px 8px;text-align:center;"`;
+
+  document.getElementById('print-container').innerHTML = `
+    <div id="preview-doc" class="bg-white" style="width:794px;font-size:13px;padding:12px 14px 0;box-sizing:border-box;">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:10px;border-bottom:2.5px solid #111827;margin-bottom:14px;">
+          <div>
+            <div style="font-size:22px;font-weight:800;color:#111827;letter-spacing:-0.02em;">장비 반출 의뢰서</div>
+            <div style="font-size:12px;color:#4b5563;margin-top:3px;">${esc(b.program) || '—'}</div>
+          </div>
+          <div style="text-align:right;font-size:12px;color:#374151;line-height:1.7;">
+            <div>작성일 <strong>${today}</strong></div>
+            <div>촬영감독 <strong>${esc(b.requester) || '—'}</strong></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:10px;align-items:stretch;">
+          <table class="preview-table" style="flex:1;min-width:0;table-layout:auto;">
+            ${b.firstAD ? `<tr><th style="white-space:nowrap;">담당 퍼스트</th><td style="font-weight:700;background:#e5e7eb;width:100%;">${esc(b.firstAD)}</td></tr>` : ''}
+            <tr><th style="white-space:nowrap;">촬영 기간</th><td style="width:100%;">${periodStr}</td></tr>
+            <tr><th style="white-space:nowrap;">출발 시간</th><td style="width:100%;">${timeStr}</td></tr>
+            <tr><th style="white-space:nowrap;">촬영 장소</th><td style="width:100%;">${esc(locStr)}</td></tr>
+          </table>
+          ${weatherStr ? `
+          <div style="border:1px solid #9ca3af;min-width:140px;max-width:200px;display:flex;flex-direction:column;">
+            <div style="background:#e5e7eb;padding:3px 8px;font-size:11px;font-weight:700;color:#111827;border-bottom:1px solid #9ca3af;white-space:nowrap;text-align:right;">${state.weatherLocationName ? esc(state.weatherLocationName) + ' ' : ''}날씨</div>
+            <div style="padding:5px 8px;font-size:11px;line-height:1.7;flex:1;text-align:left;">${weatherStr}</div>
+          </div>` : ''}
+        </div>
+        <div style="display:flex;gap:10px;margin-bottom:10px;">
+          <div style="flex:1;min-width:0;">${makeTable(leftRows)}</div>
+          <div style="flex:1;min-width:0;display:flex;flex-direction:column;">
+            ${makeTable(rightRows)}
+            <div style="flex:1;border:1px solid #9ca3af;margin-top:-1px;min-height:24px;">
+              <div style="background:#e5e7eb;padding:4px 8px;font-size:11px;font-weight:700;color:#111827;border-bottom:1px solid #9ca3af;">비고</div>
+            </div>
+          </div>
+        </div>
+        ${printCamSettingsHTML}
+        ${state.memo ? `<table class="preview-table w-full"><tr><th style="width:56px;vertical-align:top;">메모</th><td style="white-space:pre-wrap;">${esc(state.memo)}</td></tr></table>` : ''}
+      </div>
+      <div aria-hidden="true" style="text-align:center;opacity:0.18;padding:14px 0 8px;pointer-events:none;">
+        <div style="font-size:72px;font-weight:900;color:#000;line-height:1;letter-spacing:-0.02em;white-space:nowrap;">${esc(wName)} / ${esc(wProgram)}</div>
+        <div style="font-size:30px;font-weight:700;color:#000;margin-top:8px;white-space:nowrap;">${esc(b.requester || '')}${b.requester && wDate ? ' _ ' : ''}${wDate}</div>
+      </div>
+      <div style="position:relative;">
+        <span style="position:absolute;left:0;top:-11px;font-size:16px;line-height:1;color:#555;">✂</span>
+        <div style="display:flex;border-top:1.5px dashed #666;">
+          <div ${cardBorderR}>${cardContent}</div>
+          <div ${cardBorderR}>${cardContent}</div>
+          <div ${cardBorderR}>${cardContent}</div>
+          <div ${cardBorderNone}>${cardContent}</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ---------------- 이미지 저장 / 공유 ---------------- */
+// 모바일/PC 관계없이 항상 794px 고정 너비로 캡처
+async function captureDoc() {
+  const node = document.getElementById('preview-doc');
+  if (!node) return null;
+  const prev = { width: node.style.width, maxWidth: node.style.maxWidth };
+  node.style.width = '794px';
+  node.style.maxWidth = 'none';
+  const rect = node.getBoundingClientRect();
+  const canvas = await html2canvas(node, {
+    scale: 2,
+    backgroundColor: '#ffffff',
+    useCORS: true,
+    allowTaint: true,
+    scrollX: -rect.left,
+    scrollY: -rect.top,
+    windowWidth: 794,
+    windowHeight: node.scrollHeight,
+    logging: false
+  });
+  node.style.width = prev.width;
+  node.style.maxWidth = prev.maxWidth;
+  return canvas;
+}
+
+async function saveAndShare() {
+  if (!document.getElementById('preview-doc')) return;
+  const btn = document.getElementById('nextBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ 생성 중...';
+  try {
+    toast('이미지 생성 중...');
+    const canvas = await captureDoc();
+    const fileName = `장비반출의뢰서_${state.basic.startDate || 'undated'}.png`;
+    canvas.toBlob(async (blob) => {
+      const file = new File([blob], fileName, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: '장비 반출 의뢰서' });
+        } catch(e) {
+          if (e.name !== 'AbortError') toast('공유 중 오류가 발생했습니다.');
+        }
+      } else {
+        const dataUrl = canvas.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.href = dataUrl;
+        a.download = fileName;
+        a.click();
+        toast('이미지를 저장했습니다.');
+      }
+      btn.disabled = false;
+      btn.textContent = '📤 저장 후 공유하기';
+    }, 'image/png');
+  } catch(e) {
+    toast('이미지 생성 중 오류가 발생했습니다.');
+    btn.disabled = false;
+    btn.textContent = '📤 저장 후 공유하기';
+  }
+}
+
+/* ---------------- 엑셀 다운로드/업로드 ---------------- */
+function excelDownload() {
+  const wb = XLSX.utils.book_new();
+
+  const guide = [
+    ['장비 반출 의뢰서 — 장비 데이터 편집 안내'],
+    [],
+    ['이 파일은 앱이 사용하는 장비 데이터입니다. 시트별 의미는 다음과 같습니다:'],
+    ['  • cameras    — 카메라 (id, brand, model, grade, max_resolution, max_fps, max_codec, weight(g), mount, codec_family, battery, battery_qty, memory, memory_qty)'],
+    ['  • lenses     — 렌즈 (id, brand, model, focal_length, aperture, mount, weight)'],
+    ['  • tripods    — 삼각대 (id, model, min_payload(g), max_payload(g), weight)'],
+    ['  • audio      — 음향 (id, name)'],
+    ['  • lighting   — 조명 (id, name)'],
+    ['  • drone      — 드론 (id, name)'],
+    ['  • grip       — 그립 (id, name)'],
+    ['  • special_lenses — 특수렌즈 (id, name)'],
+    [],
+    ['주의사항:'],
+    ['  1) id는 영문/숫자로 고유하게 작성하세요. 중복 시 마지막 행이 적용됩니다.'],
+    ['  2) battery·memory 셀은 ; (세미콜론) 으로 여러 값을 구분합니다. 예) "BP-A30;BP-A60"'],
+    ['  3) mount 값이 일치해야 4단계에서 호환 렌즈가 매칭됩니다.'],
+    ['  4) codec_family 값이 일치해야 2캠 추천 뱃지가 붙습니다.'],
+    ['  5) 첫 행(헤더)은 절대 변경하지 마세요.'],
+    ['  6) 렌즈 filter 컬럼: 필터 나사산 직경(mm) 숫자만 입력. 없으면 빈 칸.'],
+  ];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(guide), '설명서');
+
+  const camRows = [['id','brand','model','grade','max_resolution','max_fps','fps_4k','max_codec','weight','mount','codec_family','battery','battery_qty','memory','memory_qty']];
+  EQUIP.cameras.forEach(c => camRows.push([
+    c.id, c.brand, c.model, c.grade, c.max_resolution, c.max_fps, c.fps_4k ?? '',
+    c.max_codec, c.weight, c.mount, c.codec_family,
+    (c.battery||[]).join(';'), c.battery_qty, (c.memory||[]).join(';'), c.memory_qty
+  ]));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(camRows), 'cameras');
+
+  const lensRows = [['id','brand','model','focal_length','aperture','filter','mount','weight']];
+  EQUIP.lenses.forEach(l => lensRows.push([l.id,l.brand,l.model,l.focal_length,l.aperture,l.filter??'',l.mount,l.weight]));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(lensRows), 'lenses');
+
+  const trpRows = [['id','model','min_payload','max_payload','weight']];
+  EQUIP.tripods.forEach(t => trpRows.push([t.id,t.model,t.min_payload||0,t.max_payload,t.weight]));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(trpRows), 'tripods');
+
+  ['audio','lighting','drone','grip'].forEach(cat => {
+    const rows = [['id','name']];
+    EQUIP[cat].forEach(it => rows.push([it.id, it.name]));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), cat);
+  });
+
+  const spRows = [['id','name']];
+  (EQUIP.special_lenses || []).forEach(l => spRows.push([l.id, l.name]));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(spRows), 'special_lenses');
+
+  XLSX.writeFile(wb, 'equipment.xlsx');
+}
+
+function dedupeById(arr) {
+  const seen = new Set();
+  return arr.filter(x => { if (seen.has(x.id)) return false; seen.add(x.id); return true; });
+}
+
+function excelUpload(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const wb = XLSX.read(data, { type: 'array' });
+      const out = { cameras:[], lenses:[], tripods:[], audio:[], lighting:[], drone:[], grip:[], special_lenses:[] };
+      const camSheet = wb.Sheets['cameras']; if (camSheet) {
+        XLSX.utils.sheet_to_json(camSheet).forEach(r => out.cameras.push({
+          id: r.id, brand: r.brand, model: r.model, grade: +r.grade,
+          max_resolution: r.max_resolution, max_fps: +r.max_fps,
+          fps_4k: r.fps_4k != null ? +r.fps_4k : undefined,
+          max_codec: r.max_codec,
+          weight: +r.weight, mount: r.mount, codec_family: r.codec_family,
+          battery: String(r.battery||'').split(';').filter(Boolean),
+          battery_qty: +r.battery_qty || 1,
+          memory: String(r.memory||'').split(';').filter(Boolean),
+          memory_qty: +r.memory_qty || 1
+        }));
+      }
+      const lensSheet = wb.Sheets['lenses']; if (lensSheet) {
+        XLSX.utils.sheet_to_json(lensSheet).forEach(r => out.lenses.push({
+          id: r.id, brand: r.brand, model: r.model, focal_length: r.focal_length,
+          aperture: r.aperture, filter: r.filter ? +r.filter : undefined,
+          mount: r.mount, weight: +r.weight
+        }));
+      }
+      const trpSheet = wb.Sheets['tripods']; if (trpSheet) {
+        XLSX.utils.sheet_to_json(trpSheet).forEach(r => out.tripods.push({
+          id: r.id, model: r.model, min_payload: +(r.min_payload||0), max_payload: +r.max_payload, weight: +r.weight
+        }));
+      }
+      ['audio','lighting','drone','grip'].forEach(cat => {
+        const sh = wb.Sheets[cat]; if (!sh) return;
+        XLSX.utils.sheet_to_json(sh).forEach(r => out[cat].push({ id: r.id, name: r.name }));
+      });
+      const spSheet = wb.Sheets['special_lenses']; if (spSheet) {
+        XLSX.utils.sheet_to_json(spSheet).forEach(r => out.special_lenses.push({ id: r.id, name: r.name }));
+      }
+      // Deduplicate all arrays by id (last row wins if same id appears multiple times)
+      out.cameras       = dedupeById(out.cameras.slice().reverse()).reverse();
+      out.lenses        = dedupeById(out.lenses.slice().reverse()).reverse();
+      out.tripods       = dedupeById(out.tripods.slice().reverse()).reverse();
+      out.special_lenses= dedupeById(out.special_lenses.slice().reverse()).reverse();
+      ['audio','lighting','drone','grip'].forEach(cat => {
+        out[cat] = dedupeById(out[cat].slice().reverse()).reverse();
+      });
+      EQUIP = out;
+      localStorage.setItem(EQUIP_KEY, JSON.stringify(EQUIP));
+      toast('장비 데이터가 업데이트되었습니다.');
+      renderAll();
+    } catch (err) {
+      console.error(err);
+      toast('엑셀 파싱 실패: 형식을 확인하세요.');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function excelReset() {
+  if (!confirm('기본 내장 데이터로 되돌리시겠습니까?')) return;
+  localStorage.removeItem(EQUIP_KEY);
+  loadEquipment().then(() => { renderAll(); toast('기본 데이터로 복원됨'); });
+}
+
+/* ---------------- 날씨 ---------------- */
+
+// 첫 날짜는 YYYY.MM.DD, 이후 같은 해이면 MM.DD만 표기
+function fmtWeatherDate(dateStr, prevDateStr) {
+  const [y, m, d] = dateStr.split('-');
+  if (!prevDateStr) return `${y}.${m}.${d}`;
+  return prevDateStr.split('-')[0] === y ? `${m}.${d}` : `${y}.${m}.${d}`;
+}
+
+// Nominatim(OpenStreetMap)으로 장소명 → 위경도 변환
+async function resolveLocation(rawLoc) {
+  const LOC_MAP = { '사내': { lat: 37.5665, lon: 126.9780, displayName: '사내' },
+                    '시내': { lat: 37.5665, lon: 126.9780, displayName: '시내' } };
+  if (LOC_MAP[rawLoc]) return LOC_MAP[rawLoc];
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(rawLoc)}&countrycodes=kr&format=json&limit=1&accept-language=ko`;
+    const res = await fetch(url, { headers: { 'User-Agent': 'EquipmentRequestApp/1.0' } });
+    if (res.ok) {
+      const g = await res.json();
+      if (g.length) {
+        const displayName = g[0].display_name.split(',')[0].trim();
+        return { lat: parseFloat(g[0].lat), lon: parseFloat(g[0].lon), displayName };
+      }
+    }
+  } catch(e) {}
+  return null;
+}
+
+async function maybeFetchWeather() {
+  const b = state.basic;
+  const rawLoc = (b.location && b.location !== '직접입력') ? b.location : b.locationCustom;
+  if (!rawLoc || !b.startDate || !b.endDate) {
+    state.weather = []; renderWeather(); return;
+  }
+  try {
+    const resolved = await resolveLocation(rawLoc);
+    if (!resolved) { state.weather = []; renderWeather(); return; }
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${resolved.lat}&longitude=${resolved.lon}&daily=weathercode,temperature_2m_max,temperature_2m_min&timezone=Asia/Seoul&forecast_days=16`;
+    const res = await fetch(url);
+    if (!res.ok) { state.weather = []; renderWeather(); return; }
+    const data = await res.json();
+    const times = data.daily.time;
+    state.weather = [];
+    times.forEach((date, i) => {
+      if (date < b.startDate || date > b.endDate) return;
+      const code = data.daily.weathercode[i];
+      state.weather.push({
+        date,
+        desc: wmoDesc(code),
+        icon: wmoIcon(code),
+        tempMin: Math.round(data.daily.temperature_2m_min[i]),
+        tempMax: Math.round(data.daily.temperature_2m_max[i])
+      });
+    });
+    state.weatherLocationName = resolved.displayName || '';
+    renderWeather();
+    saveState();
+  } catch(e) { state.weather = []; state.weatherLocationName = ''; renderWeather(); }
+}
+function wmoIcon(code) {
+  if (code === 0) return '☀️';
+  if (code === 1) return '🌤️';
+  if (code === 2) return '⛅';
+  if (code === 3) return '☁️';
+  if (code <= 48) return '🌫️';
+  if (code <= 55) return '🌦️';
+  if (code <= 65) return '🌧️';
+  if (code <= 77) return '❄️';
+  if (code <= 82) return '🌦️';
+  if (code <= 86) return '❄️';
+  return '⛈️';
+}
+function wmoDesc(code) {
+  const map = {
+    0:'맑음', 1:'대체로 맑음', 2:'구름 조금', 3:'흐림',
+    45:'안개', 48:'빙결 안개',
+    51:'가벼운 이슬비', 53:'이슬비', 55:'진한 이슬비',
+    61:'약한 비', 63:'비', 65:'강한 비',
+    71:'약한 눈', 73:'눈', 75:'강한 눈', 77:'싸락눈',
+    80:'약한 소나기', 81:'소나기', 82:'강한 소나기',
+    85:'눈 소나기', 86:'눈 소나기',
+    95:'뇌우', 96:'뇌우(우박)', 99:'뇌우(우박)'
+  };
+  return map[code] ?? '날씨 정보 없음';
+}
+function renderWeather() {
+  const box = document.getElementById('weatherBox');
+  if (!box) return;
+  if (state.weather && state.weather.length) {
+    box.classList.remove('hidden');
+    const locLabel = state.weatherLocationName ? ` ${state.weatherLocationName}` : '';
+    box.innerHTML = `<div style="font-size:13px;font-weight:700;color:#1d4ed8;margin-bottom:8px;">📅 촬영 기간${locLabel} 날씨</div>` +
+      state.weather.map((w, i) => {
+        const [,m,d] = w.date.split('-');
+        return `<div style="font-size:13px;color:#1e40af;padding:5px 0;${i > 0 ? 'border-top:1px solid #bfdbfe;' : ''}">${m}.${d}&ensp;${w.icon}&ensp;${w.desc}&emsp;${w.tempMin}° / ${w.tempMax}°</div>`;
+      }).join('');
+  } else {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+  }
+}
+
+/* ---------------- 모달 ---------------- */
+function bindModal() {
+  document.getElementById('gearBtn').addEventListener('click', () => {
+    document.getElementById('gearModal').classList.remove('hidden');
+  });
+  document.getElementById('closeGear').addEventListener('click', () => {
+    document.getElementById('gearModal').classList.add('hidden');
+  });
+  document.getElementById('excelDownload').addEventListener('click', excelDownload);
+  document.getElementById('excelUpload').addEventListener('change', e => {
+    if (e.target.files[0]) excelUpload(e.target.files[0]);
+  });
+  document.getElementById('excelReset').addEventListener('click', excelReset);
+}
+
+/* ---------------- 기타 ---------------- */
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.opacity = '1';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { t.style.opacity = '0'; }, 1800);
+}
+function renderAll() {
+  renderStep1(); renderStep2(); renderStep8();
+  if (state.step === 3) renderStep3();
+  if (state.step === 4) renderStep4();
+  if (state.step === 5) renderStep5();
+  if (state.step === 6) renderStep6();
+  if (state.step === 7) renderStep7();
+  if (state.step === 9) renderStep9();
+  updateProgress();
+}
+
+/* ---------------- 초기화 ---------------- */
+async function init() {
+  await loadEquipment();
+  loadState();
+
+  bindStep1(); bindStep2(); bindStep8(); bindManualAdd(); bindModal();
+
+  document.getElementById('prevBtn').addEventListener('click', prevStep);
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    const isLast = state.step === activeSteps().slice(-1)[0];
+    if (isLast) saveAndShare();
+    else nextStep();
+  });
+  document.getElementById('resetBtn').addEventListener('click', resetState);
+
+  goStep(state.step || 1);
+  renderAll();
+  maybeFetchWeather();
+}
+
+init();
+</script>
+</body>
+</html>
