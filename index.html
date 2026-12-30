@@ -142,7 +142,7 @@ function sortKey(w,r){ // 촬영일순
   return best;
 }
 // ───────── 저장소: 파일로 열면 이 컴퓨터(시범), 사이트에서는 서버
-const DEMO=location.protocol==='file:'||location.search==='?demo';
+let DEMO=location.protocol==='file:'||location.search==='?demo'; // 저장 서버가 없는 곳에 올리면 아래에서 자동으로 시범이 됨
 const local={
   k:'weekly-demo-v1',all(){return JSON.parse(localStorage.getItem(this.k)||'{}')},
   async me(){return{email:'시범',admin:true}},
@@ -153,7 +153,9 @@ const local={
 };
 const call=async(u,o)=>{const r=await fetch(u,{...o,redirect:'error',headers:{'content-type':'application/json'}});if(r.status===409)return{conflict:true};if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'서버 오류 '+r.status);return r.json()};
 const remote={me:()=>call('/api/me'),week:w=>call('/api/week/'+w),weeks:()=>call('/api/weeks'),put:(w,k,data,version)=>call('/api/week/'+w+'/'+k,{method:'PUT',body:JSON.stringify({data,version})})};
-const store=DEMO?local:remote;
+let store=DEMO?local:remote;
+async function noServer(){ // 서버가 '없을 때'만 시범으로. 권한 없음·서버 오류는 시범으로 넘기지 않음
+  const r=await fetch('/api/me',{redirect:'error'});return r.status===404||(r.ok&&!(r.headers.get('content-type')||'').includes('json'))}
 // ───────── 상태
 const S={week:plus(monday(new Date()),7),view:'d1',docs:{},prev:{},me:{}};
 const blank=k=>k==='hq'?{report:'',locked:false}:{groups:{},ops:[],add:'',done:false};
@@ -304,7 +306,8 @@ function seed(){
   const rep='ㅇ 특화 제작\n  - [스튜디오] <가상 연말시상식>\n   ·생방송 / 가상홀\n   ·감독: 김가나 외 9명 / PD: 이다라\n   ·카메라 배치 설계 (12대)\n\nㅇ 제작 운영\n  - 장비 정비\n   ·카메라 운영 현황 취합\n\nㅇ 정규 제작\n  - 스튜디오\n   ·<가상 음악무대>, <가상 퀴즈쇼>\n  - 중계\n   ·<가상 음악회>\n\nㅇ 보도시사 제작\n  - 뉴스 및 보도 프로그램\n  - 재난·재해 및 뉴스특보 대비';
   localStorage.setItem(local.k,JSON.stringify({[p]:{d1:v(old[0]),d2:v(old[1]),d3:v(old[2]),hq:v({report:rep,locked:true})},[w]:{d1:v(A),d2:v(B)}}));
 }
-(async()=>{if(DEMO){document.getElementById('demo').hidden=false;seed()}
+(async()=>{if(!DEMO)try{if(await noServer()){DEMO=true;store=local}}catch{}
+  if(DEMO){document.getElementById('demo').hidden=false;seed()}
   try{S.me=await store.me()}catch(e){S.me={}}
   await load()})();
 </script>
