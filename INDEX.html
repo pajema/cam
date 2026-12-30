@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>영상제작국 주간업무 취합</title>
+<style>
+:root{--ink:#111;--sub:#555;--line:#c4c4c4;--soft:#ececec;--bg:#f6f6f4;--act:#0b4f8a;--warn:#9a3b00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Pretendard","Malgun Gothic","맑은 고딕",NanumGothic,"Apple SD Gothic Neo",sans-serif;word-break:keep-all}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:#fff;border:1px solid #888;border-radius:4px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:#000}
+button.main{background:var(--act);border-color:var(--act);color:#fff;font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--act);outline-offset:1px}
+[hidden]{display:none!important}
+header{background:#fff;border-bottom:2px solid #000}
+.bar{max-width:1480px;margin:0 auto;padding:10px 20px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.bar h1{font-size:18px;margin:0}
+.week{display:flex;gap:4px;align-items:center}
+.week b{min-width:196px;text-align:center}
+nav{display:flex;flex-wrap:wrap;gap:4px;margin-left:auto}
+nav button{border-color:transparent;padding:6px 10px}
+nav button[aria-current=page]{background:#111;color:#fff}
+.demo{background:#fff4d6;border-bottom:1px solid #d9b95c;padding:7px 20px;text-align:center;font-size:14px}
+main{max-width:1480px;margin:0 auto;padding:18px 20px 80px}
+.head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:12px}
+.head h2{font-size:24px;margin:0}
+.state{font-size:14px;color:var(--sub)}
+.head .r{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+section.box{background:#fff;border:1px solid var(--line);margin-bottom:18px}
+.box>h3{margin:0;padding:8px 12px;background:var(--soft);border-bottom:1.5px solid #000;font-size:16px;display:flex;align-items:center;gap:12px}
+.box>h3 small{font-weight:400;color:var(--sub)}
+.two{display:grid;grid-template-columns:1fr 1fr}
+.two>div{padding:12px}.two>div+div{border-left:1px solid var(--line)}
+.two label,.two .lab{font-weight:700;display:block;margin-bottom:6px}
+pre{white-space:pre-wrap;font:inherit;margin:0;max-height:300px;overflow:auto;font-size:14px}
+.two textarea{width:100%;min-height:260px}
+textarea,input[type=text],select{border:1px solid var(--line);border-radius:3px;background:#fff;padding:5px 6px;width:100%}
+textarea{resize:vertical;display:block}
+.rows{display:block}
+.gr{display:grid;grid-template-columns:minmax(150px,1.35fr) 236px minmax(90px,.8fr) minmax(104px,.95fr) minmax(76px,.62fr) minmax(110px,1fr) minmax(170px,1.7fr) 34px;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);align-items:start}
+.gr.th{padding:5px 12px;font-size:13px;color:var(--sub)}
+.gr textarea{min-height:34px;overflow:hidden;resize:none}
+.gr textarea.p{font-weight:700}
+.gr textarea.need{border-color:var(--warn);border-style:dashed}
+.days{display:flex;gap:2px}
+.days button{padding:3px 0;width:31px;line-height:1.15;font-size:13px;border-color:var(--line)}
+.days button small{display:block;font-size:11px;color:var(--sub)}
+.days button[aria-pressed=true]{background:#111;color:#fff;border-color:#111}.days button[aria-pressed=true] small{color:#ddd}
+.days .t{width:16px;font-weight:700;align-self:center;font-size:13px}
+.out{font-size:13px;margin-top:4px;min-height:18px;white-space:pre-line}
+.opt{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:13px;margin-top:4px;align-items:center}
+.opt label{display:inline-flex;gap:4px;align-items:center}
+.opt select{width:auto;padding:2px 4px;font-size:13px}
+.x{padding:4px 0;border-color:transparent;color:var(--sub);width:34px;font-size:18px;line-height:1.2}
+.lb{display:none}
+.add{padding:8px 12px}
+.op{display:grid;grid-template-columns:200px 1fr 34px;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);align-items:start}
+.op textarea{min-height:34px;overflow:hidden;resize:none}
+.empty{padding:14px 12px;color:var(--sub)}
+.msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:4px;max-width:90vw;z-index:9}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.stat>div{background:#fff;border:1px solid var(--line);padding:12px}
+.stat b{font-size:17px}.stat p{margin:4px 0 8px;font-size:14px;color:var(--sub)}
+.big textarea{width:100%;min-height:420px}
+.pad{padding:12px}.pad p{margin:0 0 8px}
+table.list{width:100%;border-collapse:collapse;background:#fff}
+.list th,.list td{border-bottom:1px solid var(--line);padding:9px 12px;text-align:left}.list th{background:var(--soft);font-size:14px}
+/* 회의자료 */
+.scroll{overflow-x:auto}
+.sheet{background:#fff;border:1px solid var(--line);width:277mm;margin:0 auto 18px;padding:9mm 10mm;font-family:"NanumGothic","나눔고딕","Malgun Gothic","맑은 고딕",sans-serif;font-size:10pt;line-height:1.32}
+.sheet table{border-collapse:collapse;width:100%;table-layout:fixed}
+.sheet .top td{border-bottom:1.6pt solid #000;padding:0 0 3pt;font-size:11pt;vertical-align:bottom}
+.topin{display:flex;justify-content:space-between;align-items:baseline}
+.sheet h2{font-size:18pt;margin:0}
+.sheet td,.sheet th{text-align:left;vertical-align:middle;padding:3.2pt 4pt;border-bottom:.4pt solid #aaa;white-space:pre-line;overflow-wrap:anywhere;font-weight:400}
+.sheet td.n{color:#555;text-align:right}
+.sheet tr.h th{font-size:8.5pt;color:#333;background:#ececec;border-bottom:.8pt solid #000;padding:3pt 4pt}
+.sheet tr.h th b{font-size:11pt;color:#000}
+.sheet td.p{font-size:11pt;font-weight:700}
+.m{display:flex;justify-content:space-between;align-items:center;gap:4pt;padding-right:6pt}
+.mk{border:.8pt solid #000;padding:0 2pt;font-size:8pt;font-weight:700;flex:none;line-height:1.3}
+.sheet tr{break-inside:avoid}.sheet tbody.g{break-inside:avoid}
+.form td,.form th{border:.6pt solid #000!important;vertical-align:top!important;line-height:1.26;padding:4pt 6pt!important}
+.form th{background:#ececec;text-align:center!important}.form td:first-child{text-align:center}
+.form td{white-space:pre-wrap!important}
+@media(max-width:1100px){
+ .gr.th{display:none}.gr{grid-template-columns:1fr 1fr}.gr>*{grid-column:1/-1}.gr>.h{grid-column:auto}.lb{display:block;font-size:12px;color:var(--sub)}
+ .two,.stat{grid-template-columns:1fr}.two>div+div{border-left:0;border-top:1px solid var(--line)}
+ .op{grid-template-columns:1fr 34px}.op textarea:nth-of-type(2){grid-column:1/-1;grid-row:2}
+ nav{margin-left:0}.days button{width:38px;min-height:40px}
+}
+@media print{
+ @page{size:A4 landscape;margin:10mm 11mm}
+ body{background:#fff}header,.demo,.np,.msg{display:none!important}main{padding:0;max-width:none}
+ .scroll{overflow:visible}
+ .sheet{border:0;width:auto;margin:0;padding:0;break-after:page}.sheet:last-child{break-after:auto}
+ *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="demo" id="demo" hidden>시범용입니다. 이름과 프로그램은 모두 가짜이고, 입력한 내용은 이 컴퓨터에만 저장됩니다. 실제 자료는 넣지 마세요.</div>
+<header><div class="bar">
+ <h1>영상제작국 주간업무</h1>
+ <div class="week"><button id="prev" aria-label="이전 주">◀</button><b id="wk"></b><button id="next" aria-label="다음 주">▶</button></div>
+ <nav id="nav" aria-label="화면"></nav>
+</div></header>
+<main id="main"></main>
+<div class="msg" id="msg" role="status" hidden></div>
+<script>
+'use strict';
+// ───────── 틀 (부서·묶음을 바꾸려면 여기만 고치면 됨)
+const DEPTS={d1:{name:'영상제작1',groups:['스튜디오','스튜디오 드라마']},d2:{name:'영상제작2',groups:['스튜디오','야외','야외 드라마']},d3:{name:'영상제작3',groups:['중계']}};
+const isDrama=g=>g==='야외 드라마';
+const labels=g=>[g,isDrama(g)?'촬영일':'일시',isDrama(g)?'촬영 기간':'장소','감독','PD',g==='중계'?'중계차':'장비','제작 내용'];
+const WD='월화수목금토일';
+// ───────── 날짜
+const D=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const plus=(s,n)=>{const d=D(s);d.setDate(d.getDate()+n);return iso(d)};
+const monday=d=>{const x=new Date(d);x.setDate(x.getDate()-(x.getDay()+6)%7);return iso(x)};
+const md=(s,m)=>{const d=D(s);return(d.getMonth()===m?'':(d.getMonth()+1)+'.')+d.getDate()+'.('+WD[(d.getDay()+6)%7]+')'};
+const rangeText=w=>md(w,-1)+'~'+md(plus(w,6),D(w).getMonth());
+function dayText(w,days){ // [1,3,4] → 1.5.(화), 7.(목)~8.(금)
+  const s=[...new Set(days||[])].sort((a,b)=>a-b),out=[];let m=-1;
+  for(let i=0;i<s.length;){let j=i;while(j+1<s.length&&s[j+1]===s[j]+1)j++;
+    let t=md(plus(w,s[i]),m);m=D(plus(w,s[i])).getMonth();
+    if(j>i){t+='~'+md(plus(w,s[j]),m);m=D(plus(w,s[j])).getMonth()}
+    out.push(t);i=j+1}
+  return out.join(', ');
+}
+const when=(w,r)=>r.free?(r.freeText||''):r.team?'A '+(dayText(w,r.days)||'일정 없음')+'\nB '+(dayText(w,r.daysB)||'일정 없음'):dayText(w,r.days);
+function sortKey(w,r){ // 촬영일순
+  if(!r.free){const a=[...(r.days||[]),...(r.team?r.daysB||[]:[])];return a.length?Math.min(...a):98}
+  const m=/(\d{1,2})\.(\d{1,2})\./.exec(r.freeText||'');if(!m)return 98;
+  const base=D(w);let best=99;
+  for(const y of[base.getFullYear()-1,base.getFullYear(),base.getFullYear()+1]){const k=Math.round((new Date(y,m[1]-1,m[2])-base)/864e5);if(Math.abs(k)<Math.abs(best))best=k}
+  return best;
+}
+// ───────── 저장소: 파일로 열면 이 컴퓨터(시범), 사이트에서는 서버
+const DEMO=location.protocol==='file:'||location.search==='?demo';
+const local={
+  k:'weekly-demo-v1',all(){return JSON.parse(localStorage.getItem(this.k)||'{}')},
+  async me(){return{email:'시범',admin:true}},
+  async week(w){return this.all()[w]||{}},
+  async weeks(){const a=this.all();return Object.keys(a).sort().reverse().map(w=>({week:w,done:Object.keys(DEPTS).filter(d=>a[w][d]?.data.done).length,locked:!!a[w].hq?.data.locked}))},
+  async put(w,key,data,ver){const a=this.all(),cur=a[w]?.[key];if((cur?.version||0)!==ver)return{conflict:true};
+    a[w]=a[w]||{};a[w][key]={data,version:ver+1,by:'시범',at:new Date().toISOString()};localStorage.setItem(this.k,JSON.stringify(a));return a[w][key]}
+};
+const call=async(u,o)=>{const r=await fetch(u,{...o,redirect:'error',headers:{'content-type':'application/json'}});if(r.status===409)return{conflict:true};if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'서버 오류 '+r.status);return r.json()};
+const remote={me:()=>call('/api/me'),week:w=>call('/api/week/'+w),weeks:()=>call('/api/weeks'),put:(w,k,data,version)=>call('/api/week/'+w+'/'+k,{method:'PUT',body:JSON.stringify({data,version})})};
+const store=DEMO?local:remote;
+// ───────── 상태
+const S={week:plus(monday(new Date()),7),view:'d1',docs:{},prev:{},me:{}};
+const blank=k=>k==='hq'?{report:'',locked:false}:{groups:{},ops:[],add:'',done:false};
+const doc=k=>S.docs[k]?.data||blank(k);
+const locked=()=>!!doc('hq').locked;
+let ro=false; // 지금 화면이 보기 전용인지(마감 또는 제출 완료)
+const $=(t,p={},...c)=>{const e=document.createElement(t);for(const[k,v]of Object.entries(p)){if(k==='on')for(const[n,f]of Object.entries(v))e.addEventListener(n,f);else if(k in e&&k!=='list')e[k]=v;else e.setAttribute(k,v)}e.append(...c.flat().filter(x=>x!=null&&x!==false));return e};
+let mt;const say=t=>{const m=document.getElementById('msg');m.textContent=t;m.hidden=false;clearTimeout(mt);mt=setTimeout(()=>m.hidden=true,4500)};
+// ───────── 저장(자동)
+let timer=null,pending=null,chain=Promise.resolve();
+function setState(t){const e=document.getElementById('save');if(e)e.textContent=t}
+function touch(k){ if(pending&&pending.k!==k)flush(); pending={k,w:S.week,d:S.docs}; setState('저장 중…'); clearTimeout(timer); timer=setTimeout(flush,700); }
+function flush(){ clearTimeout(timer); const p=pending; pending=null; if(!p)return chain;
+  return chain=chain.then(async()=>{const cur=p.d[p.k];
+    try{const r=await store.put(p.w,p.k,cur.data,cur.version);
+      if(r.conflict){setState('저장 안 됨');cur.stale=true;alert('다른 사람이 먼저 고쳤습니다. 최신 내용을 불러옵니다. 방금 입력한 내용은 다시 적어 주세요.');pending=null;await load();return}
+      cur.version=r.version;cur.by=r.by;cur.at=r.at;if(!pending)setState('저장됨 '+new Date(r.at).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}))}
+    catch(e){setState('저장 안 됨');say('저장하지 못했습니다. 잠시 뒤 다시 시도합니다. ('+e.message+')');if(!pending){pending=p;timer=setTimeout(flush,5000)}}});
+}
+function edit(k,f){if(!S.docs[k])S.docs[k]={data:blank(k),version:0};f(S.docs[k].data);touch(k)}
+window.addEventListener('beforeunload',e=>{if(pending){flush();if(!DEMO)e.preventDefault()}});
+async function load(){
+  try{const[a,b]=await Promise.all([store.week(S.week),store.week(plus(S.week,-7))]);S.docs=a;S.prev=b;render()}
+  catch(e){document.getElementById('main').replaceChildren($('p',{},'자료를 불러오지 못했습니다. 새로 고침 해 주세요. ('+e.message+')'))}
+}
+async function go(view,week){await flush();S.view=view||S.view;if(week){S.week=week}await load();scrollTo(0,0)}
+// ───────── 입력칸
+const grow=t=>{t.style.height='auto';t.style.height=t.scrollHeight+2+'px'};
+function area(v,label,set,cls=''){const t=$('textarea',{value:v||'',rows:1,className:cls,'aria-label':label,disabled:ro,on:{input:()=>{set(t.value);grow(t)}}});requestAnimationFrame(()=>grow(t));return t}
+function deptView(k){
+  if(!S.docs[k])S.docs[k]={data:blank(k),version:0};
+  const dp=DEPTS[k],d=doc(k),shut=locked(),off=ro=shut||d.done,pv=S.prev[k]?.data;
+  const box=$('div'),hasRows=Object.values(d.groups).some(x=>x.length);
+  const miss=()=>dp.groups.flatMap(g=>(d.groups[g]||[]).filter(r=>!r.p?.trim()||!when(S.week,r).trim()));
+  const nonote=()=>dp.groups.flatMap(g=>(d.groups[g]||[]).filter(r=>r.p?.trim()&&!r.note?.trim()));
+  const submit=()=>{ if(d.done){edit(k,x=>x.done=false);flush();return render()}
+    if(!Object.values(doc(k).groups).some(x=>x.length))return say('프로그램을 한 건 이상 적어 주세요.');
+    if(miss().length)return say('프로그램 이름이나 날짜가 빈 줄이 '+miss().length+'개 있습니다.');
+    const n=nonote();if(n.length&&!confirm('제작 내용이 빈 건이 '+n.length+'개 있습니다.\n('+n.slice(0,6).map(r=>r.p.replace(/\n/g,' ')).join(', ')+(n.length>6?' 등':'')+')\n\n특집·신규·첫 녹화처럼 평소와 다른 건은 한 줄 적어 주세요.\n매주 하는 정규물이면 그대로 제출해도 됩니다.\n\n그대로 제출할까요?'))return;
+    edit(k,x=>x.done=true);flush();say('제출했습니다. 고치려면 ‘제출 취소하고 고치기’를 눌러 주세요.');render()};
+  const info=S.docs[k];
+  box.append($('div',{className:'head'},$('h2',{},dp.name),
+    $('span',{className:'state'},shut?'국에서 마감한 주입니다. 보기만 할 수 있습니다.':d.done?'제출 완료':'작성 중'),
+    $('span',{className:'state',id:'save'},info?.at?'마지막 저장 '+new Date(info.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+(DEMO?'':' '+info.by):''),
+    $('div',{className:'r'},
+      !off&&pv&&$('button',{on:{click:()=>{ if(hasRows&&!confirm('지금 적은 프로그램을 지우고 지난주 내용으로 바꿀까요?'))return;
+        edit(k,x=>{x.groups={};for(const g of dp.groups)x.groups[g]=(pv.groups[g]||[]).map(r=>({...r,twice:false,note:isDrama(g)?r.note:'',freeText:r.free&&!isDrama(g)?'':r.freeText}))});render();say('지난주 프로그램을 불러왔습니다. 요일과 바뀐 것만 고쳐 주세요.')}}},'지난주 내용 불러오기'),
+      !shut&&$('button',{className:'main',on:{click:submit}},d.done?'제출 취소하고 고치기':'제출하기'))));
+  // 실적
+  const rep=S.prev.hq?.data.report;
+  box.append($('section',{className:'box'},$('h3',{},'전주 실적 ',$('small',{},rangeText(plus(S.week,-7)))),
+    $('div',{className:'two'},
+      $('div',{},$('div',{className:'lab'},'본부에 보고한 내용'),rep?$('pre',{},rep):$('div',{className:'state'},'지난주 상신본이 아직 없습니다.')),
+      $('div',{},$('label',{htmlFor:'add'},'실적 추가 (보고한 것과 달라졌거나 새로 생긴 것만)'),$('textarea',{id:'add',value:d.add||'',disabled:off,on:{input:e=>edit(k,x=>x.add=e.target.value)}})))));
+  // 차주 계획
+  for(const g of dp.groups){
+    const list=$('div',{className:'rows'}),L=labels(g);
+    const sec=$('section',{className:'box'},$('h3',{},g,$('small',{},'차주 계획 '+rangeText(S.week))),$('div',{className:'gr th'},...['프로그램',...L.slice(1),''].map(x=>$('span',{},x))),list);
+    const draw=()=>{list.replaceChildren(...(d.groups[g]||[]).map((r,i)=>rowView(k,g,r,i,draw,off)));if(!(d.groups[g]||[]).length)list.append($('div',{className:'empty'},'아직 적은 프로그램이 없습니다.'))};
+    draw();
+    if(!off)sec.append($('div',{className:'add'},$('button',{on:{click:()=>{edit(k,x=>(x.groups[g]=x.groups[g]||[]).push({p:'',days:[]}));draw();list.lastElementChild.querySelector('textarea').focus()}}},'+ 프로그램 추가')));
+    box.append(sec);
+  }
+  // 제작 운영
+  const ol=$('div'),os=$('section',{className:'box'},$('h3',{},'제작 운영 ',$('small',{},'인력, 장비, 회의, 진행 업무 등')),ol);
+  const od=()=>ol.replaceChildren(...(d.ops||[]).map((o,i)=>$('div',{className:'op'},area(o.k,'구분',v=>edit(k,()=>o.k=v)),area(o.v,'내용',v=>edit(k,()=>o.v=v)),!off&&$('button',{className:'x','aria-label':'이 줄 지우기',on:{click:()=>{edit(k,x=>x.ops.splice(i,1));od()}}},'×'))));
+  od();if(!off)os.append($('div',{className:'add'},$('button',{on:{click:()=>{edit(k,x=>x.ops.push({k:'',v:''}));od()}}},'+ 운영 항목 추가')));
+  box.append(os);return box;
+}
+function rowView(k,g,r,i,redraw,off){
+  const dr=isDrama(g),L=labels(g),lab=t=>$('span',{className:'lb'},t);
+  const out=$('div',{className:'out'}),upd=()=>out.textContent=when(S.week,r)||'날짜를 눌러 주세요';upd();
+  const chips=(f,t)=>$('div',{className:'days',role:'group','aria-label':(t?t+'팀 ':'')+L[1]},t&&$('span',{className:'t'},t),[...WD].map((w,n)=>$('button',{type:'button',disabled:off,'aria-pressed':String((r[f]||[]).includes(n)),'aria-label':w+'요일',on:{click:e=>{edit(k,()=>{r[f]=(r[f]||[]).includes(n)?r[f].filter(x=>x!==n):[...(r[f]||[]),n]});e.currentTarget.setAttribute('aria-pressed',String(r[f].includes(n)));upd()}}},w,$('small',{},String(D(plus(S.week,n)).getDate())))));
+  const chk=(f,t)=>$('label',{},$('input',{type:'checkbox',checked:!!r[f],disabled:off,on:{change:e=>{edit(k,()=>r[f]=e.target.checked);redraw()}}}),t);
+  const date=$('div',{},r.free?area(r.freeText,'일시 직접 입력',v=>{edit(k,()=>r.freeText=v)}):[chips('days',r.team&&'A'),r.team&&chips('daysB','B'),out],
+    $('div',{className:'opt'},dr?chk('team','A·B 두 팀'):chk('twice','2회분'),chk('free','직접 입력')));
+  if(r.free)date.firstChild.placeholder='예: 1.3.(일)~18.(월)';
+  const f=(n,t,c)=>$('div',{className:c||''},lab(t),area(r[n],t,v=>edit(k,()=>r[n]=v),n==='p'?'p':''));
+  const prog=f('p','프로그램');
+  if(!dr)prog.append($('div',{className:'opt'},$('select',{'aria-label':'생방송 표시',disabled:off,on:{change:e=>edit(k,()=>r.mark=e.target.value)}},['','생방송','생중계'].map(x=>$('option',{value:x,selected:(r.mark||'')===x},x||'녹화·촬영')))));
+  return $('div',{className:'gr'},prog,date,f('place',L[2],'h'),f('dir','감독','h'),f('pd','PD','h'),f('eq',L[5],'h'),f('note','제작 내용'),
+    off?$('span'):$('button',{className:'x','aria-label':(r.p||'이 줄')+' 지우기',title:'이 줄 지우기',on:{click:()=>{if(r.p&&!confirm('"'+r.p.replace(/\n/g,' ')+'" 줄을 지울까요?'))return;edit(k,x=>x.groups[g].splice(i,1));redraw()}}},'×'));
+}
+// ───────── 회의자료
+function sheetTop(cols,title,right,n){return[$('colgroup',{},cols.map(c=>$('col',{style:'width:'+c+'%'}))),$('thead',{},$('tr',{className:'top'},$('td',{colSpan:n},$('div',{className:'topin'},$('h2',{},title),$('span',{},right)))))]}
+function reportSheets(){
+  const w=S.week,pw=plus(w,-7),rep=(S.prev.hq?.data.report||'').replace(/^\n+|\s+$/g,''),lines=rep.split('\n');
+  const hs=lines.map((x,i)=>/^\s*[ㅇ○]/.test(x)?i:-1).filter(i=>i>=0);
+  const parts=hs.length>1&&lines.length>34?[lines.slice(0,hs[1]).join('\n').trimEnd(),lines.slice(hs[1]).join('\n')]:[rep];
+  const adds=Object.keys(DEPTS).filter(k=>doc(k).add?.trim()).map(k=>'['+DEPTS[k].name+']\n'+doc(k).add.trim()).join('\n\n');
+  return parts.map((p,i)=>$('div',{className:'sheet'},$('table',{className:'form0'},...sheetTop([10,45,45],'주간업무 보고','실적은 지난주 보고한 계획 기준',3),
+    $('tbody',{className:'form'},$('tr',{},['국별','추진실적 ('+rangeText(pw)+')','실적 추가'].map(x=>$('th',{},x))),
+      $('tr',{},$('td',{},'영상제작국'),$('td',{},p||'지난주 상신본이 없습니다.'),$('td',{style:'height:120mm'},i===0?adds:''))))));
+}
+const nb=t=>t.replace(/([\d.()~월화수목금토일])(?=[\d.()~월화수목금토일])/g,'$1\u2060'); // 날짜 중간에서 줄이 안 바뀌게
+const mk=t=>$('span',{className:'mk'},t);
+function planSheets(){
+  let no=0;const cols=[3.2,17.5,13,10.3,11,7.5,14.5,23];
+  return Object.entries(DEPTS).map(([k,dp])=>{const d=doc(k),bodies=[];
+    for(const g of dp.groups){const rows=(d.groups[g]||[]).filter(r=>r.p?.trim()).map((r,i)=>[sortKey(S.week,r),i,r]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(x=>x[2]);
+      if(!rows.length)continue;const L=labels(g);
+      bodies.push($('tbody',{className:rows.length<13?'g':''},$('tr',{className:'h'},$('th'),L.map((x,i)=>$('th',{},i?x:$('b',{},x)))),
+        rows.map(r=>$('tr',{},$('td',{className:'n'},String(++no)),$('td',{className:'p'},r.mark?$('div',{className:'m'},$('span',{},r.p.trim()),mk(r.mark)):r.p.trim()),
+          $('td',{},r.twice?$('div',{className:'m'},$('span',{},nb(when(S.week,r))),mk('2회분')):nb(when(S.week,r))),['place','dir','pd','eq','note'].map(f=>$('td',{},(r[f]||'').trim()))))))}
+    const ops=(d.ops||[]).filter(o=>o.k?.trim()||o.v?.trim());
+    bodies.push($('tbody',{className:'g'},$('tr',{className:'h'},$('th'),$('th',{colSpan:7},$('b',{},'제작 운영'))),(ops.length?ops:[{k:'없음',v:''}]).map(o=>$('tr',{},$('td'),$('td',{},o.k),$('td',{colSpan:6},o.v)))));
+    return $('div',{className:'sheet'},$('table',{},...sheetTop(cols,dp.name,'차주 제작 계획 '+rangeText(S.week)+(d.done?'':' · 제출 전'),8),bodies))});
+}
+function meetView(){
+  const st=$('div',{className:'stat np'},Object.entries(DEPTS).map(([k,dp])=>{const d=doc(k),all=Object.values(d.groups).flat().filter(r=>r.p?.trim()),n=all.filter(r=>!r.note?.trim()).length;
+    return $('div',{},$('b',{},dp.name+' '+(d.done?'제출 완료':S.docs[k]?.version?'작성 중':'아직 없음')),$('p',{},all.length+'건, 제작 내용 빈칸 '+n+'건'),$('button',{on:{click:()=>go(k)}},'보러 가기'))}));
+  return $('div',{},$('div',{className:'head np'},$('h2',{},'회의자료'),$('span',{className:'state'},'부서가 적은 내용이 촬영일순으로 자동 정리됩니다.'),$('div',{className:'r'},$('button',{className:'main',on:{click:()=>{const t=document.title;document.title='영상제작국_부장회의_밑자료_'+S.week;print();document.title=t}}},'인쇄 또는 PDF 저장'))),
+    st,$('div',{className:'scroll'},reportSheets(),planSheets()));
+}
+// ───────── 국 관리
+function hqView(){
+  const h=doc('hq'),can=S.me.admin;
+  return $('div',{},$('div',{className:'head'},$('h2',{},'국 관리'),$('span',{className:'state',id:'save'},''),$('div',{className:'r'},
+      can&&$('button',{on:{click:()=>{edit('hq',x=>x.locked=!x.locked);flush();render();say(doc('hq').locked?'마감했습니다. 부서는 보기만 할 수 있습니다.':'마감을 풀었습니다.')}}},h.locked?'마감 풀기':'이번 주 마감하기'),
+      $('button',{on:{click:backup}},'전체 백업 받기'))),
+    !can&&$('p',{},'보기만 할 수 있습니다. 고치려면 관리자로 등록된 이메일로 들어와야 합니다.'),
+    $('section',{className:'box big'},$('h3',{},'본부 상신본 추진계획 ',$('small',{},rangeText(S.week))),$('div',{className:'pad'},$('p',{},'본부에 올린 최종 추진계획을 붙여넣으면, 다음 주 화면의 추진실적 칸에 자동으로 들어갑니다.'),
+      $('textarea',{value:h.report||'',disabled:!can,'aria-label':'본부 상신본 추진계획',on:{input:e=>edit('hq',x=>x.report=e.target.value)}}))));
+}
+async function backup(){await flush();const o={};for(const w of await store.weeks())o[w.week]=await store.week(w.week);
+  const a=$('a',{href:URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'})),download:'주간업무_백업_'+iso(new Date())+'.json'});document.body.append(a);a.click();a.remove()}
+function pastView(){
+  const t=$('tbody');store.weeks().then(ws=>{t.replaceChildren(...ws.map(w=>$('tr',{},$('td',{},w.week.slice(0,4)+'년 '+rangeText(w.week)),$('td',{},w.done+' / '+Object.keys(DEPTS).length+' 부서'),$('td',{},w.locked?'마감':'진행 중'),$('td',{},$('button',{on:{click:()=>go('meet',w.week)}},'회의자료 보기')))));if(!ws.length)t.append($('tr',{},$('td',{colSpan:4},'저장된 자료가 없습니다.')))}).catch(e=>say(e.message));
+  return $('div',{},$('div',{className:'head'},$('h2',{},'지난 자료')),$('table',{className:'list'},$('thead',{},$('tr',{},['주간','제출','상태',''].map(x=>$('th',{},x)))),t));
+}
+function render(){
+  document.getElementById('wk').textContent=S.week.slice(0,4)+'년 '+rangeText(S.week);
+  const tabs=[...Object.entries(DEPTS).map(([k,d])=>[k,d.name+(doc(k).done?' ✓':'')]),['meet','회의자료'],['past','지난 자료'],['hq','국 관리']];
+  document.getElementById('nav').replaceChildren(...tabs.map(([k,t])=>$('button',{...(S.view===k?{'aria-current':'page'}:{}),on:{click:()=>go(k)}},t)));
+  document.getElementById('main').replaceChildren(DEPTS[S.view]?deptView(S.view):S.view==='meet'?meetView():S.view==='past'?pastView():hqView());
+}
+document.getElementById('prev').onclick=()=>go(null,plus(S.week,-7));
+document.getElementById('next').onclick=()=>go(null,plus(S.week,7));
+// ───────── 시범 자료(모두 가짜)
+function seed(){
+  if(localStorage.getItem(local.k))return;
+  const w=S.week,p=plus(w,-7),v=data=>({data,version:1,by:'시범',at:new Date().toISOString()});
+  const R=(p,days,place,dir,pd,eq,note='',x={})=>({p,days,place,dir,pd,eq,note,...x});
+  const A={groups:{'스튜디오':[R('가상 음악무대',[0],'TS-가','김가나 외 6명','이다라','7대, 지미집 1'),R('가상 퀴즈쇼',[1],'TS-나','박마바 외 3명','최사아','6대, 지미집 1'),R('가상 라이브뱅크',[4],'TS-가','정자차 외 8명','한카타','8대, 지미집 2','신년 첫 생방송',{mark:'생방송'}),R('가상 동요대회',[5],'TS-가','오파하 외 5명','유가람','7대, 지미집 1','',{twice:true})],'스튜디오 드라마':[R('가상 아침드라마',[0,1,2],'TS-다','서나래 외 3명','문다온','3대','일일')]},ops:[{k:'인력',v:'가상 라이브뱅크: 격주로 1명 추가 배정'}],add:'',done:false};
+  const B={groups:{'스튜디오':[R('가상 건강백서',[0],'TS-라','임라온 외 3명','강마루','5대','겨울철 관절 건강')],'야외':[R('가상 다큐멘터리',[2],'가상시 일대','신바다·조사랑','노아름','2대','재연 촬영')],'야외 드라마':[R('가상 대하사극',[1,2],'26.1.~','A 권자연\nB 배차분','A 송하늘\nB 황가을','A 1대, B 1대','대하 · 28부작',{team:true,daysB:[4,5]}),R('가상 주말극',[0,2,5,6],'26.11.~','안겨울','전보라','2대','주말 · 50부작')]},ops:[{k:'진행 업무',v:'드론 운용 안내서 개정'}],add:'',done:true};
+  const C={groups:{'중계':[R('가상 음악회',[2],'가상 콘서트홀','홍여름 외 7명','남이든','중계차 1호'),R('가상 선수권대회',[5,6],'가상 아이스링크','백한결 외 8명','심로운','중계차 2호','',{mark:'생중계'})]},ops:[],add:'',done:false};
+  const old=JSON.parse(JSON.stringify([A,B,C]));old.forEach(x=>x.done=true);
+  const rep='ㅇ 특화 제작\n  - [스튜디오] <가상 연말시상식>\n   ·생방송 / 가상홀\n   ·감독: 김가나 외 9명 / PD: 이다라\n   ·카메라 배치 설계 (12대)\n\nㅇ 제작 운영\n  - 장비 정비\n   ·카메라 운영 현황 취합\n\nㅇ 정규 제작\n  - 스튜디오\n   ·<가상 음악무대>, <가상 퀴즈쇼>\n  - 중계\n   ·<가상 음악회>\n\nㅇ 보도시사 제작\n  - 뉴스 및 보도 프로그램\n  - 재난·재해 및 뉴스특보 대비';
+  localStorage.setItem(local.k,JSON.stringify({[p]:{d1:v(old[0]),d2:v(old[1]),d3:v(old[2]),hq:v({report:rep,locked:true})},[w]:{d1:v(A),d2:v(B)}}));
+}
+(async()=>{if(DEMO){document.getElementById('demo').hidden=false;seed()}
+  try{S.me=await store.me()}catch(e){S.me={}}
+  await load()})();
+</script>
+</body>
+</html>
